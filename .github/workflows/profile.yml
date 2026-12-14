@@ -1,11 +1,11 @@
-name: Update 3D Graph and Snake
+name: Premium 3D Developer Profile
 
 on:
   push:
-    branches:
-      - main
+    branches: [main]
     paths:
       - '.github/workflows/profile.yml'
+      - 'README.md'
 
   schedule:
     - cron: '0 0 * * *'
@@ -22,67 +22,405 @@ concurrency:
 jobs:
   generate:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
 
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v6
+      - uses: actions/checkout@v5
 
-      - name: Create assets directory
-        run: mkdir -p assets profile-3d-contrib
+      - name: Generate premium 3D profile cards
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p assets
 
-      - name: Generate 3D Contribution Graph
+          python3 <<'PY'
+          from pathlib import Path
+          from html import escape
+          import textwrap
+          import json
+          import subprocess
+
+          folder = Path("assets")
+
+          CYAN = "#22D3EE"
+          PURPLE = "#A78BFA"
+          GREEN = "#34D399"
+          ORANGE = "#FBBF24"
+          BLUE = "#60A5FA"
+          PINK = "#F472B6"
+
+          def text(x, y, value, size=20, color="#E2E8F0", weight=400):
+              return f'<text x="{x}" y="{y}" font-size="{size}" fill="{color}" font-weight="{weight}" font-family="Segoe UI, Arial, sans-serif">{escape(value)}</text>'
+
+          def cube(x, y, size, color):
+              s = size
+              h = s * 0.5
+              return f'''
+              <g stroke="{color}" stroke-width="1.5">
+                <polygon points="{x},{y} {x+s},{y-h} {x+2*s},{y} {x+s},{y+h}"
+                  fill="{color}" fill-opacity="0.85"/>
+                <polygon points="{x},{y} {x+s},{y+h} {x+s},{y+h+s} {x},{y+s}"
+                  fill="{color}" fill-opacity="0.25"/>
+                <polygon points="{x+s},{y+h} {x+2*s},{y} {x+2*s},{y+s} {x+s},{y+h+s}"
+                  fill="{color}" fill-opacity="0.5"/>
+              </g>'''
+
+          def background(w, h, color):
+              return f'''
+              <svg xmlns="http://www.w3.org/2000/svg"
+                   width="{w}" height="{h}" viewBox="0 0 {w} {h}">
+
+                <defs>
+                  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="#172554"/>
+                    <stop offset="55%" stop-color="#0F172A"/>
+                    <stop offset="100%" stop-color="#080B14"/>
+                  </linearGradient>
+
+                  <linearGradient id="edge">
+                    <stop offset="0%" stop-color="{color}"/>
+                    <stop offset="100%" stop-color="#312E81"/>
+                  </linearGradient>
+
+                  <pattern id="grid" width="28" height="28"
+                           patternUnits="userSpaceOnUse">
+                    <path d="M 28 0 L 0 0 0 28"
+                          fill="none" stroke="#64748B"
+                          stroke-opacity="0.10"/>
+                  </pattern>
+                </defs>
+
+                <rect x="14" y="15" width="{w-24}" height="{h-24}"
+                      rx="22" fill="#020617"/>
+
+                <rect x="10" y="11" width="{w-24}" height="{h-24}"
+                      rx="22" fill="#1E293B"/>
+
+                <rect x="6" y="5" width="{w-24}" height="{h-24}"
+                      rx="22" fill="url(#bg)"
+                      stroke="url(#edge)" stroke-width="2"/>
+
+                <rect x="7" y="6" width="{w-26}" height="{h-26}"
+                      rx="21" fill="url(#grid)"/>
+
+                <rect x="30" y="20" width="90" height="4"
+                      rx="2" fill="{color}"/>
+              '''
+
+          def save(name, svg):
+              (folder / f"{name}.svg").write_text(
+                  svg + "</svg>", encoding="utf-8"
+              )
+
+          def panel(name, title, subtitle, rows, color):
+              wrapped = []
+
+              for label, description in rows:
+                  lines = textwrap.wrap(description, width=76)
+                  wrapped.append((label, lines))
+
+              height = 145 + sum(
+                  48 + len(lines) * 25
+                  for _, lines in wrapped
+              )
+
+              svg = background(960, height, color)
+              svg += text(38, 58, title, 30, color, 700)
+              svg += text(38, 88, subtitle, 18, "#94A3B8")
+              svg += cube(840, 43, 25, color)
+              svg += cube(890, 65, 13, PURPLE)
+
+              y = 125
+
+              for label, lines in wrapped:
+                  svg += f'<circle cx="43" cy="{y-5}" r="4" fill="{color}"/>'
+                  svg += text(60, y, label, 21, "#F8FAFC", 600)
+
+                  y += 27
+
+                  for line in lines:
+                      svg += text(60, y, line, 18, "#CBD5E1")
+                      y += 25
+
+                  y += 21
+
+              save(name, svg)
+
+          def button(name, title, subtitle, color):
+              svg = background(240, 100, color)
+              svg += text(24, 43, title, 21, color, 700)
+              svg += text(24, 66, subtitle, 13, "#CBD5E1")
+              svg += cube(182, 42, 15, color)
+              save(name, svg)
+
+          svg = background(960, 270, CYAN)
+
+          svg += text(40, 65, "SOFTWARE DEVELOPER", 18, CYAN, 700)
+          svg += text(40, 129, "HARSH SINHA", 58, "#F8FAFC", 700)
+          svg += text(43, 170, "Java Backend | Full Stack Development", 25, PURPLE, 600)
+          svg += text(43, 207, "Spring Boot  /  REST APIs  /  AI & ML  /  DSA", 20, "#94A3B8")
+
+          svg += cube(755, 85, 55, CYAN)
+          svg += cube(835, 48, 35, PURPLE)
+          svg += cube(855, 155, 25, BLUE)
+          svg += cube(755, 195, 18, GREEN)
+
+          save("header-3d", svg)
+
+          button("linkedin", "LinkedIn", "Connect with me", BLUE)
+          button("leetcode", "LeetCode", "Problem solving", ORANGE)
+          button("gfg", "GeeksforGeeks", "Coding practice", GREEN)
+          button("email", "Email", "Get in touch", PINK)
+
+          panel(
+              "about-3d",
+              "ABOUT ME",
+              "Developer Profile / 01",
+              [
+                  ("Education", "Computer Science Engineering Graduate (AI-ML), 2026."),
+                  ("Development", "Java backend and full-stack development using Spring Boot, REST APIs and relational databases."),
+                  ("Engineering Interests", "Authentication, database optimization, deployment and software architecture."),
+                  ("Problem Solving", "Data structures, algorithms, object-oriented programming and analytical thinking.")
+              ],
+              CYAN
+          )
+
+          panel(
+              "languages-3d",
+              "PROGRAMMING LANGUAGES",
+              "Technology Stack / 02",
+              [
+                  ("Java", "Object-oriented programming and backend application development."),
+                  ("Python", "Machine learning, Flask APIs and data analysis."),
+                  ("SQL", "Relational databases, indexing and query optimization."),
+                  ("JavaScript & C", "Web development and programming fundamentals.")
+              ],
+              ORANGE
+          )
+
+          panel(
+              "backend-3d",
+              "BACKEND ENGINEERING",
+              "Technology Stack / 03",
+              [
+                  ("Java & Spring", "Spring Boot, Spring Security, Spring Data JPA, JDBC and Java Swing."),
+                  ("API Development", "REST APIs, authentication, Flask and FastAPI fundamentals."),
+                  ("Application Development", "Maven, JUnit, software testing and deployment."),
+                  ("Additional Technologies", "Node.js fundamentals.")
+              ],
+              GREEN
+          )
+
+          panel(
+              "frontend-3d",
+              "FRONTEND DEVELOPMENT",
+              "Technology Stack / 04",
+              [
+                  ("Web Technologies", "HTML5, CSS3 and JavaScript."),
+                  ("Frameworks & Libraries", "React fundamentals and Chart.js."),
+                  ("Development Focus", "Web interfaces, dashboards and API integration.")
+              ],
+              BLUE
+          )
+
+          panel(
+              "database-3d",
+              "DATABASE ENGINEERING",
+              "Technology Stack / 05",
+              [
+                  ("Databases", "MySQL and PostgreSQL."),
+                  ("Database Concepts", "Relational database design, JDBC and indexing."),
+                  ("Performance", "SQL query optimization and composite indexes.")
+              ],
+              PURPLE
+          )
+
+          panel(
+              "ai-3d",
+              "ARTIFICIAL INTELLIGENCE & ML",
+              "Technology Stack / 06",
+              [
+                  ("Machine Learning", "Scikit-learn, SVC, Random Forest and model evaluation."),
+                  ("Data Analysis", "Python, NumPy, Pandas and data cleaning."),
+                  ("Generative AI", "Claude API, Gemini API and prompt engineering."),
+                  ("Model Deployment", "Model serialization and Flask API integration.")
+              ],
+              PINK
+          )
+
+          panel(
+              "tools-3d",
+              "DEVELOPMENT TOOLS & CLOUD",
+              "Technology Stack / 07",
+              [
+                  ("Development Tools", "Git, GitHub, Maven and Postman."),
+                  ("Testing", "JUnit and API testing."),
+                  ("Infrastructure", "Linux, Render and Oracle Cloud fundamentals.")
+              ],
+              CYAN
+          )
+
+          panel(
+              "core-3d",
+              "CORE COMPUTER SCIENCE",
+              "Engineering Fundamentals / 08",
+              [
+                  ("DSA", "Data Structures and Algorithms."),
+                  ("OOP", "Object-Oriented Programming."),
+                  ("DBMS", "Database Management Systems."),
+                  ("OS & Networks", "Operating Systems and Computer Networks."),
+                  ("System Design", "High-Level and Low-Level Design fundamentals."),
+                  ("Software Engineering", "Software development lifecycle and technical problem solving.")
+              ],
+              PURPLE
+          )
+
+          panel(
+              "nexexam-3d",
+              "NEXEXAM",
+              "01 / Secure Examination Portal",
+              [
+                  ("Architecture", "Java, Spring Boot, Spring Security, MySQL and PostgreSQL."),
+                  ("Access Control", "Role-based dashboards for administrators, examiners and students."),
+                  ("Key Features", "AI-based proctoring, automated certificates and QR-code verification."),
+                  ("Analytics", "Chart.js performance dashboard covering 6+ categories."),
+                  ("Deployment", "Deployed on Render with PostgreSQL and JUnit endpoint testing.")
+              ],
+              CYAN
+          )
+
+          panel(
+              "medicine-3d",
+              "MEDICINE RECOMMENDATION SYSTEM",
+              "02 / Machine Learning Application",
+              [
+                  ("Architecture", "Python, Flask REST API, Scikit-learn, SVC and Random Forest."),
+                  ("Dataset", "Trained on 4,900+ clinical records."),
+                  ("Model Performance", "85% reported prediction accuracy."),
+                  ("Development", "Prototype built during a 36-hour HackOdisha 5.0 sprint."),
+                  ("Deployment", "Machine learning model integrated with a deployed Flask API.")
+              ],
+              GREEN
+          )
+
+          panel(
+              "employee-3d",
+              "EMPLOYEE MANAGEMENT SYSTEM",
+              "03 / Java Desktop Application",
+              [
+                  ("Architecture", "Java Swing, JDBC and MySQL."),
+                  ("Functionality", "Complete create, read, update and delete operations."),
+                  ("Optimization", "Composite database indexing and SQL query optimization."),
+                  ("Purpose", "Efficient employee record management.")
+              ],
+              ORANGE
+          )
+
+          panel(
+              "coding-3d",
+              "COMPETITIVE PROGRAMMING",
+              "Algorithms / Problem Solving",
+              [
+                  ("LeetCode", "Data structures, algorithms and competitive programming."),
+                  ("GeeksforGeeks", "Programming practice and computer science fundamentals.")
+              ],
+              ORANGE
+          )
+
+          try:
+              query = '''
+              {
+                user(login: "harshsnha") {
+                  repositories(ownerAffiliations: OWNER, privacy: PUBLIC) {
+                    totalCount
+                  }
+                  followers {
+                    totalCount
+                  }
+                  contributionsCollection {
+                    contributionCalendar {
+                      totalContributions
+                    }
+                    totalCommitContributions
+                    totalPullRequestContributions
+                    totalIssueContributions
+                  }
+                }
+              }
+              '''
+
+              result = subprocess.check_output(
+                  ["gh", "api", "graphql", "-f", f"query={query}"],
+                  text=True
+              )
+
+              user = json.loads(result)["data"]["user"]
+              contributions = user["contributionsCollection"]
+
+              panel(
+                  "stats-3d",
+                  "GITHUB STATISTICS",
+                  "Live GitHub Data / Last 12 Months",
+                  [
+                      ("Public Repositories", str(user["repositories"]["totalCount"])),
+                      ("Contributions", str(contributions["contributionCalendar"]["totalContributions"])),
+                      ("Commit Contributions", str(contributions["totalCommitContributions"])),
+                      ("Pull Requests", str(contributions["totalPullRequestContributions"])),
+                      ("Issue Contributions", str(contributions["totalIssueContributions"])),
+                      ("Followers", str(user["followers"]["totalCount"]))
+                  ],
+                  BLUE
+              )
+
+          except Exception as error:
+              print(error)
+
+              if not (folder / "stats-3d.svg").exists():
+                  panel(
+                      "stats-3d",
+                      "GITHUB STATISTICS",
+                      "Statistics temporarily unavailable",
+                      [("GitHub", "Visit the GitHub profile to view current activity.")],
+                      BLUE
+                  )
+
+          svg = background(960, 120, PURPLE)
+          svg += text(38, 56, "CODE. BUILD. LEARN. REPEAT.", 29, CYAN, 700)
+          svg += text(38, 85, "Building practical software solutions.", 19, "#94A3B8")
+          svg += cube(850, 43, 25, PURPLE)
+          save("footer-3d", svg)
+
+          PY
+
+      - name: Generate 3D contribution graph
         uses: yoshi389111/github-profile-3d-contrib@latest
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           USERNAME: harshsnha
 
-      - name: Generate Animated Snake
+      - name: Generate animated snake
         if: ${{ !cancelled() }}
         uses: Platane/snk/svg-only@v3
         with:
           github_user_name: harshsnha
           github_token: ${{ secrets.GITHUB_TOKEN }}
           outputs: |
-            assets/github-contribution-grid-snake.svg
-            assets/github-contribution-grid-snake-dark.svg?palette=github-dark&color_snake=%2338BDF8
+            assets/snake.svg
+            assets/snake-dark.svg?palette=github-dark&color_snake=%2322D3EE
 
-      - name: Generate GitHub Stats
-        if: ${{ !cancelled() }}
-        uses: stats-organization/github-readme-stats-action@v2
-        with:
-          card: stats
-          options: username=harshsnha&show_icons=true&theme=tokyonight&hide_border=true
-          path: assets/stats.svg
-          token: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Generate Language Statistics
-        if: ${{ !cancelled() }}
-        uses: stats-organization/github-readme-stats-action@v2
-        with:
-          card: top-langs
-          options: username=harshsnha&layout=donut&theme=tokyonight&hide_border=true
-          path: assets/languages.svg
-          token: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Generate Streak Statistics
-        if: ${{ !cancelled() }}
-        uses: zients/github-readme-streak-stats@v2
-        with:
-          options: user=harshsnha&theme=tokyonight&hide_border=true
-          path: assets/streak.svg
-          token: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Save all generated graphics
+      - name: Save all profile graphics
         if: ${{ !cancelled() }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          git add assets/ profile-3d-contrib/
+          git add assets/
+
+          if [ -d profile-3d-contrib ]; then
+            git add profile-3d-contrib/
+          fi
 
           if ! git diff --cached --quiet; then
-            git commit -m "Update profile graphics"
+            git commit -m "Update premium 3D profile"
             git pull --rebase origin main
             git push origin main
           fi
