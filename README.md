@@ -1,153 +1,165 @@
 <div align="center">
 
-<img width="100%" src="https://capsule-render.vercel.app/api?type=waving&color=0:030712,50:1E3A8A,100:06B6D4&height=230&section=header&text=Harsh%20Sinha&fontSize=65&fontColor=FFFFFF&animation=fadeIn&fontAlignY=38&desc=Java%20Backend%20%7C%20Full%20Stack%20Developer&descAlignY=60&descSize=20" alt="Harsh Sinha"/>
+<img width="100%" src="./assets/header-3d.svg" alt="Harsh Sinha - Java Backend and Full Stack Developer"/>
 
-<img src="https://readme-typing-svg.demolab.com?font=Fira+Code&amp;weight=600&amp;size=22&amp;duration=3000&amp;pause=1000&amp;color=38BDF8&amp;center=true&amp;vCenter=true&amp;width=680&amp;lines=Java+%26+Spring+Boot+Developer;Backend+%26+Full+Stack+Development;Data+Structures+%26+Algorithms;AI+%26+Machine+Learning" alt="Developer interests"/>
+<br/>
 
-[![LinkedIn](https://img.shields.io/badge/LinkedIn-0077B5?style=for-the-badge&logo=linkedin&logoColor=white)](https://www.linkedin.com/in/harsh-sinha-09151028a/)
-[![LeetCode](https://img.shields.io/badge/LeetCode-FFA116?style=for-the-badge&logo=leetcode&logoColor=black)](https://leetcode.com/u/harshsnha/)
-[![GeeksforGeeks](https://img.shields.io/badge/GeeksforGeeks-2F8D46?style=for-the-badge&logo=geeksforgeeks&logoColor=white)](https://www.geeksforgeeks.org/profile/harshsnud48)
-[![Email](https://img.shields.io/badge/Email-EA4335?style=for-the-badge&logo=gmail&logoColor=white)](mailto:harshsnha8789@gmail.com)
+<img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=23&duration=3000&pause=1000&color=22D3EE&center=true&vCenter=true&width=700&lines=Java+Backend+Developer;Spring+Boot+%26+REST+APIs;Full+Stack+Development;Artificial+Intelligence+%26+Machine+Learning;Data+Structures+%26+Algorithms"/>
 
-<img src="https://komarev.com/ghpvc/?username=harshsnha&label=Profile%20Views&color=0891B2&style=flat-square" alt="Profile views"/>
+<br/><br/>
+
+<a href="https://www.linkedin.com/in/harsh-sinha-09151028a/">
+<img width="23%" src="./assets/linkedin.svg" alt="LinkedIn"/>
+</a>
+<a href="https://leetcode.com/u/harshsnha/">
+<img width="23%" src="./assets/leetcode.svg" alt="LeetCode"/>
+</a>
+<a href="https://www.geeksforgeeks.org/profile/harshsnud48">
+<img width="23%" src="./assets/gfg.svg" alt="GeeksforGeeks"/>
+</a>
+<a href="mailto:harshsnha8789@gmail.com">
+<img width="23%" src="./assets/email.svg" alt="Email"/>
+</a>
+
+<br/><br/>
+
+<img src="https://komarev.com/ghpvc/?username=harshsnha&label=PROFILE+VIEWS&color=0891B2&style=for-the-badge"/>
 
 </div>
 
 ## 👨‍💻 About Me
 
-Computer Science Engineering (AI & ML) graduate, 2026, focused on Java backend and full-stack development. I build applications using Spring Boot, REST APIs, relational databases and machine learning. My interests include authentication, database optimization, application deployment and data structures and algorithms.
+<div align="center">
+
+<img width="100%" src="./assets/about-3d.svg" alt="About Harsh Sinha"/>
+
+</div>
 
 ## ⚡ Technical Arsenal
 
 <div align="center">
 
-### Languages
-<img src="https://skillicons.dev/icons?i=java,python,js,c&theme=dark" alt="Java, Python, JavaScript, C"/>
+<img width="100%" src="./assets/languages-3d.svg" alt="Programming Languages"/>
 
-![SQL](https://img.shields.io/badge/SQL-025E8C?style=for-the-badge)
+<img src="https://skillicons.dev/icons?i=java,python,js,c&theme=dark"/>
 
-### Backend
-<img src="https://skillicons.dev/icons?i=spring,flask,fastapi,nodejs&theme=dark" alt="Spring, Flask, FastAPI, Node.js"/>
+<br/><br/>
 
-![Spring Boot](https://img.shields.io/badge/Spring_Boot-6DB33F?style=for-the-badge&logo=springboot&logoColor=white)
-![Spring Security](https://img.shields.io/badge/Spring_Security-6DB33F?style=for-the-badge&logo=springsecurity&logoColor=white)
-![Spring Data JPA](https://img.shields.io/badge/Spring_Data_JPA-166534?style=for-the-badge)
-![REST APIs](https://img.shields.io/badge/REST_APIs-0284C7?style=for-the-badge)
-![JDBC](https://img.shields.io/badge/JDBC-E76F00?style=for-the-badge)
-![Swing](https://img.shields.io/badge/Java_Swing-ED8B00?style=for-the-badge)
+<img width="100%" src="./assets/backend-3d.svg" alt="Backend Engineering"/>
 
-FastAPI and Node.js: foundational knowledge.
+<img src="https://skillicons.dev/icons?i=spring,flask,fastapi,nodejs,maven&theme=dark"/>
 
-### Frontend
-<img src="https://skillicons.dev/icons?i=html,css,js,react&theme=dark" alt="HTML, CSS, JavaScript, React"/>
+<br/><br/>
 
-![Chart.js](https://img.shields.io/badge/Chart.js-FF6384?style=for-the-badge&logo=chartdotjs&logoColor=white)
+<img width="100%" src="./assets/frontend-3d.svg" alt="Frontend Development"/>
 
-### Databases
-<img src="https://skillicons.dev/icons?i=mysql,postgres&theme=dark" alt="MySQL, PostgreSQL"/>
+<img src="https://skillicons.dev/icons?i=html,css,js,react&theme=dark"/>
 
-Database design · Indexing · SQL query optimization
+<br/><br/>
 
-### AI & Machine Learning
-<img src="https://skillicons.dev/icons?i=python,sklearn&theme=dark" alt="Python, scikit-learn"/>
+<img width="100%" src="./assets/database-3d.svg" alt="Database Engineering"/>
 
-![NumPy](https://img.shields.io/badge/NumPy-013243?style=for-the-badge&logo=numpy&logoColor=white)
-![Pandas](https://img.shields.io/badge/Pandas-150458?style=for-the-badge&logo=pandas&logoColor=white)
-![Random Forest](https://img.shields.io/badge/Random_Forest-166534?style=for-the-badge)
-![SVC](https://img.shields.io/badge/SVC-F7931E?style=for-the-badge)
-![Gemini API](https://img.shields.io/badge/Gemini_API-4285F4?style=for-the-badge&logo=googlegemini&logoColor=white)
-![Claude API](https://img.shields.io/badge/Claude_API-D97757?style=for-the-badge)
-![Generative AI](https://img.shields.io/badge/Generative_AI-7C3AED?style=for-the-badge)
+<img src="https://skillicons.dev/icons?i=mysql,postgres&theme=dark"/>
 
-Prompt engineering · Model evaluation and serialization
+<br/><br/>
 
-### Tools & Cloud
-<img src="https://skillicons.dev/icons?i=git,github,postman,maven,linux&theme=dark" alt="Git, GitHub, Postman, Maven, Linux"/>
+<img width="100%" src="./assets/ai-3d.svg" alt="Artificial Intelligence and Machine Learning"/>
 
-![JUnit](https://img.shields.io/badge/JUnit-25A162?style=for-the-badge&logo=junit5&logoColor=white)
-![Render](https://img.shields.io/badge/Render-000000?style=for-the-badge&logo=render&logoColor=white)
-![OCI](https://img.shields.io/badge/OCI_Fundamentals-F80000?style=for-the-badge&logo=oracle&logoColor=white)
+<img src="https://skillicons.dev/icons?i=python,sklearn&theme=dark"/>
 
-### Core Computer Science
-DSA · OOP · DBMS · Operating Systems · Computer Networks · System Design (basics)
+<br/><br/>
+
+<img width="100%" src="./assets/tools-3d.svg" alt="Development Tools and Cloud"/>
+
+<img src="https://skillicons.dev/icons?i=git,github,maven,postman,linux&theme=dark"/>
+
+</div>
+
+## 🧠 Core Computer Science
+
+<div align="center">
+
+<img width="100%" src="./assets/core-3d.svg" alt="DSA, OOP, DBMS, Operating Systems, Computer Networks and System Design"/>
 
 </div>
 
 ## 🚀 Featured Projects
 
-<table>
-<tr>
-<td width="50%" valign="top">
-<h3>🎓 NexExam — Secure Examination Portal</h3>
-<p>Role-based access for admins, examiners and students using Spring Security, AI-based proctoring, QR-verifiable certificates and a Chart.js analytics dashboard. Deployed on Render with PostgreSQL and tested with JUnit.</p>
-<p><b>Stack:</b> Java, Spring Boot, Spring Security, MySQL, PostgreSQL, HTML, CSS, JavaScript, Chart.js.</p>
-<a href="https://nexexam-online-portal01.onrender.com"><img src="https://img.shields.io/badge/Live_Demo-059669?style=for-the-badge&amp;logo=render&amp;logoColor=white" alt="NexExam live demo"/></a>
-</td>
-<td width="50%" valign="top">
-<h3>🧬 Medicine Recommendation System</h3>
-<p>Machine learning prototype with a Flask REST API and SVC and Random Forest models trained on 4,900+ clinical records. Achieved 85% model accuracy. Built during a 36-hour HackOdisha 5.0 sprint.</p>
-<p><b>Stack:</b> Python, Flask, Scikit-learn, Pandas, NumPy.</p>
-<a href="https://medicine-recommendation-kmjg.onrender.com"><img src="https://img.shields.io/badge/Live_Demo-059669?style=for-the-badge&amp;logo=render&amp;logoColor=white" alt="Medicine recommendation live demo"/></a>
-</td>
-</tr>
-<tr>
-<td colspan="2" valign="top">
-<h3>🏢 Employee Management System</h3>
-<p>Java Swing desktop application supporting complete CRUD operations with JDBC and MySQL. Uses composite indexes and optimized SQL queries for efficient employee record retrieval.</p>
-<p><b>Stack:</b> Java, Swing, JDBC, MySQL.</p>
-</td>
-</tr>
-</table>
+<div align="center">
+
+<a href="https://nexexam-online-portal01.onrender.com">
+<img width="100%" src="./assets/nexexam-3d.svg" alt="NexExam Secure Examination Portal"/>
+</a>
+
+<a href="https://github.com/harshsnha/NexExam-Online-Portal">
+<img src="https://img.shields.io/badge/SOURCE_CODE-0F172A?style=for-the-badge&logo=github&logoColor=22D3EE"/>
+</a>
+<a href="https://nexexam-online-portal01.onrender.com">
+<img src="https://img.shields.io/badge/LIVE_DEMO-0891B2?style=for-the-badge&logo=render&logoColor=white"/>
+</a>
+
+<br/><br/>
+
+<a href="https://medicine-recommendation-kmjg.onrender.com">
+<img width="100%" src="./assets/medicine-3d.svg" alt="Medicine Recommendation System"/>
+</a>
+
+<a href="https://github.com/harshsnha/Medicine-Recommendation">
+<img src="https://img.shields.io/badge/SOURCE_CODE-0F172A?style=for-the-badge&logo=github&logoColor=34D399"/>
+</a>
+<a href="https://medicine-recommendation-kmjg.onrender.com">
+<img src="https://img.shields.io/badge/LIVE_DEMO-059669?style=for-the-badge&logo=render&logoColor=white"/>
+</a>
+
+<br/><br/>
+
+<img width="100%" src="./assets/employee-3d.svg" alt="Employee Management System"/>
+
+</div>
 
 ## 🧩 Competitive Programming
 
 <div align="center">
-<a href="https://leetcode.com/u/harshsnha/"><img width="85%" src="https://leetcard.jacoblin.cool/harshsnha?theme=dark&amp;font=Fira%20Code&amp;ext=heatmap" alt="LeetCode statistics and heatmap"/></a>
+
+<img width="100%" src="./assets/coding-3d.svg" alt="Competitive Programming"/>
+
 <br/><br/>
-<img src="https://img.shields.io/badge/LeetCode-1100%2B_Problems_Solved-FFA116?style=for-the-badge&amp;logo=leetcode&amp;logoColor=black" alt="1100+ problems solved"/>
+
+<a href="https://leetcode.com/u/harshsnha/">
+<img width="95%" src="https://leetcard.jacoblin.cool/harshsnha?theme=dark&font=Fira%20Code&ext=heatmap" alt="Live LeetCode Statistics"/>
+</a>
+
 </div>
 
-## 🌌 3D Contribution Graph
+## 🌌 3D Contribution Universe
 
 <div align="center">
 
-<img width="100%" src="./profile-3d-contrib/profile-night-rainbow.svg" alt="3D Contribution Graph"/>
+<img width="100%" src="./profile-3d-contrib/profile-night-rainbow.svg" alt="3D Rainbow Contribution Graph"/>
 
 </div>
 
----
+## 📊 GitHub Analytics
+
+<div align="center">
+
+<img width="100%" src="./assets/stats-3d.svg" alt="GitHub Statistics"/>
+
+</div>
 
 ## 🐍 Animated Contribution Snake
 
 <div align="center">
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./assets/github-contribution-grid-snake-dark.svg"/>
-  <source media="(prefers-color-scheme: light)" srcset="./assets/github-contribution-grid-snake.svg"/>
-  <img width="100%" src="./assets/github-contribution-grid-snake.svg" alt="Contribution Snake"/>
+  <source media="(prefers-color-scheme: dark)" srcset="./assets/snake-dark.svg"/>
+  <source media="(prefers-color-scheme: light)" srcset="./assets/snake.svg"/>
+  <img width="100%" src="./assets/snake-dark.svg" alt="Animated GitHub Contribution Snake"/>
 </picture>
 
 </div>
 
----
-
-## 📊 GitHub Statistics
-
-<div align="center">
-
-<img width="49%" src="./assets/stats.svg" alt="GitHub Statistics"/>
-
-<img width="49%" src="./assets/languages.svg" alt="Programming Languages"/>
-
-<br/><br/>
-
-<img width="95%" src="./assets/streak.svg" alt="GitHub Streak"/>
-
-</div>
-
----
-
-## ⚡ Animated Contribution Calendar
+## 🌐 Animated 3D Contribution Calendar
 
 <div align="center">
 
@@ -155,12 +167,10 @@ DSA · OOP · DBMS · Operating Systems · Computer Networks · System Design (b
 
 </div>
 
----
+<br/>
 
 <div align="center">
 
-### Building Software. Solving Problems. Learning Every Day.
-
-<img src="https://capsule-render.vercel.app/api?type=waving&color=0:030712,50:1E3A8A,100:06B6D4&height=120&section=footer" width="100%"/>
+<img width="100%" src="./assets/footer-3d.svg" alt="Code Build Learn Repeat"/>
 
 </div>
