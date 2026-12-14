@@ -110,48 +110,57 @@ DSA · OOP · DBMS · Operating Systems · Computer Networks · System Design (b
 ## 🌌 3D Contribution Graph
 
 <div align="center">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./profile-3d-contrib/profile-night-rainbow.svg"/>
-  <source media="(prefers-color-scheme: light)" srcset="./profile-3d-contrib/profile-green-animate.svg"/>
-  <img width="100%" src="./profile-3d-contrib/profile-night-rainbow.svg" alt="3D GitHub contribution graph"/>
-</picture>
+
+<img width="100%" src="./profile-3d-contrib/profile-night-rainbow.svg" alt="3D Contribution Graph"/>
+
 </div>
 
-## 📊 GitHub Analytics
+---
+
+## 🐍 Animated Contribution Snake
 
 <div align="center">
-<img width="49%" src="https://github-readme-stats.vercel.app/api?username=harshsnha&amp;show_icons=true&amp;theme=tokyonight&amp;hide_border=true&amp;include_all_commits=true" alt="GitHub statistics"/>
-<img width="49%" src="https://nirzak-streak-stats.vercel.app/?user=harshsnha&amp;theme=tokyonight&amp;hide_border=true" alt="GitHub streak"/>
-<br/><br/>
-<img width="48%" src="https://github-readme-stats.vercel.app/api/top-langs/?username=harshsnha&amp;layout=compact&amp;theme=tokyonight&amp;hide_border=true" alt="Top languages"/>
-</div>
 
-## 🏆 GitHub Achievements
-
-<div align="center">
-<img width="100%" src="https://github-profile-trophy.vercel.app/?username=harshsnha&amp;theme=algolia&amp;no-frame=true&amp;no-bg=true&amp;column=6" alt="GitHub trophies"/>
-</div>
-
-## 📈 Contribution Activity
-
-<div align="center">
-<img width="100%" src="https://github-readme-activity-graph.vercel.app/graph?username=harshsnha&amp;bg_color=0d1117&amp;color=38bdf8&amp;line=06b6d4&amp;point=ffffff&amp;area=true&amp;hide_border=true" alt="Contribution activity"/>
-</div>
-
-## 🐍 Contribution Snake
-
-<div align="center">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./assets/github-contribution-grid-snake-dark.svg"/>
   <source media="(prefers-color-scheme: light)" srcset="./assets/github-contribution-grid-snake.svg"/>
-  <img width="100%" src="https://profile-readme-generator.com/assets/snake.svg" alt="Contribution snake animation"/>
+  <img width="100%" src="./assets/github-contribution-grid-snake.svg" alt="Contribution Snake"/>
 </picture>
+
 </div>
+
+---
+
+## 📊 GitHub Statistics
 
 <div align="center">
 
-### Code. Build. Learn. Repeat.
+<img width="49%" src="./assets/stats.svg" alt="GitHub Statistics"/>
 
-<img width="100%" src="https://capsule-render.vercel.app/api?type=waving&color=0:030712,50:1E3A8A,100:06B6D4&height=120&section=footer" alt=""/>
+<img width="49%" src="./assets/languages.svg" alt="Programming Languages"/>
+
+<br/><br/>
+
+<img width="95%" src="./assets/streak.svg" alt="GitHub Streak"/>
+
+</div>
+
+---
+
+## ⚡ Animated Contribution Calendar
+
+<div align="center">
+
+<img width="100%" src="./profile-3d-contrib/profile-green-animate.svg" alt="Animated 3D Contribution Calendar"/>
+
+</div>
+
+---
+
+<div align="center">
+
+### Building Software. Solving Problems. Learning Every Day.
+
+<img src="https://capsule-render.vercel.app/api?type=waving&color=0:030712,50:1E3A8A,100:06B6D4&height=120&section=footer" width="100%"/>
 
 </div>
