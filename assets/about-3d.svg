@@ -1,0 +1,56 @@
+
+    <svg xmlns="http://www.w3.org/2000/svg"
+         width="960" height="487" viewBox="0 0 960 487">
+
+      <defs>
+        <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#172554"/>
+          <stop offset="55%" stop-color="#0F172A"/>
+          <stop offset="100%" stop-color="#080B14"/>
+        </linearGradient>
+
+        <linearGradient id="edge">
+          <stop offset="0%" stop-color="#22D3EE"/>
+          <stop offset="100%" stop-color="#312E81"/>
+        </linearGradient>
+
+        <pattern id="grid" width="28" height="28"
+                 patternUnits="userSpaceOnUse">
+          <path d="M 28 0 L 0 0 0 28"
+                fill="none" stroke="#64748B"
+                stroke-opacity="0.10"/>
+        </pattern>
+      </defs>
+
+      <rect x="14" y="15" width="936" height="463"
+            rx="22" fill="#020617"/>
+
+      <rect x="10" y="11" width="936" height="463"
+            rx="22" fill="#1E293B"/>
+
+      <rect x="6" y="5" width="936" height="463"
+            rx="22" fill="url(#bg)"
+            stroke="url(#edge)" stroke-width="2"/>
+
+      <rect x="7" y="6" width="934" height="461"
+            rx="21" fill="url(#grid)"/>
+
+      <rect x="30" y="20" width="90" height="4"
+            rx="2" fill="#22D3EE"/>
+    <text x="38" y="58" font-size="30" fill="#22D3EE" font-weight="700" font-family="Segoe UI, Arial, sans-serif">ABOUT ME</text><text x="38" y="88" font-size="18" fill="#94A3B8" font-weight="400" font-family="Segoe UI, Arial, sans-serif">Developer Profile / 01</text>
+    <g stroke="#22D3EE" stroke-width="1.5">
+      <polygon points="840,43 865,30.5 890,43 865,55.5"
+        fill="#22D3EE" fill-opacity="0.85"/>
+      <polygon points="840,43 865,55.5 865,80.5 840,68"
+        fill="#22D3EE" fill-opacity="0.25"/>
+      <polygon points="865,55.5 890,43 890,68 865,80.5"
+        fill="#22D3EE" fill-opacity="0.5"/>
+    </g>
+    <g stroke="#A78BFA" stroke-width="1.5">
+      <polygon points="890,65 903,58.5 916,65 903,71.5"
+        fill="#A78BFA" fill-opacity="0.85"/>
+      <polygon points="890,65 903,71.5 903,84.5 890,78"
+        fill="#A78BFA" fill-opacity="0.25"/>
+      <polygon points="903,71.5 916,65 916,78 903,84.5"
+        fill="#A78BFA" fill-opacity="0.5"/>
+    </g><circle cx="43" cy="120" r="4" fill="#22D3EE"/><text x="60" y="125" font-size="21" fill="#F8FAFC" font-weight="600" font-family="Segoe UI, Arial, sans-serif">Education</text><text x="60" y="152" font-size="18" fill="#CBD5E1" font-weight="400" font-family="Segoe UI, Arial, sans-serif">Computer Science Engineering Graduate (AI-ML), 2026.</text><circle cx="43" cy="193" r="4" fill="#22D3EE"/><text x="60" y="198" font-size="21" fill="#F8FAFC" font-weight="600" font-family="Segoe UI, Arial, sans-serif">Development</text><text x="60" y="225" font-size="18" fill="#CBD5E1" font-weight="400" font-family="Segoe UI, Arial, sans-serif">Java backend and full-stack development using Spring Boot, REST APIs and</text><text x="60" y="250" font-size="18" fill="#CBD5E1" font-weight="400" font-family="Segoe UI, Arial, sans-serif">relational databases.</text><circle cx="43" cy="291" r="4" fill="#22D3EE"/><text x="60" y="296" font-size="21" fill="#F8FAFC" font-weight="600" font-family="Segoe UI, Arial, sans-serif">Engineering Interests</text><text x="60" y="323" font-size="18" fill="#CBD5E1" font-weight="400" font-family="Segoe UI, Arial, sans-serif">Authentication, database optimization, deployment and software architecture.</text><circle cx="43" cy="364" r="4" fill="#22D3EE"/><text x="60" y="369" font-size="21" fill="#F8FAFC" font-weight="600" font-family="Segoe UI, Arial, sans-serif">Problem Solving</text><text x="60" y="396" font-size="18" fill="#CBD5E1" font-weight="400" font-family="Segoe UI, Arial, sans-serif">Data structures, algorithms, object-oriented programming and analytical</text><text x="60" y="421" font-size="18" fill="#CBD5E1" font-weight="400" font-family="Segoe UI, Arial, sans-serif">thinking.</text></svg>
