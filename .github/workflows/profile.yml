@@ -372,13 +372,13 @@ jobs:
                     tx(x + w / 2, y + h / 2 + size * .35, label, size, P["text"], 600, "middle"))
               return w
 
-          def flow(s, x, y, labels, accs, maxx, size=13, gap=10, rowh=40):
+          def flow(s, x, y, labels, accs, maxx, size=13, gap=10, rowh=40, h=30):
               cx, cy = x, y
               for i, lab in enumerate(labels):
                   w = cw(lab, size)
                   if cx + w > maxx:
                       cx, cy = x, cy + rowh
-                  chip(s, cx, cy, lab, accs[i % len(accs)], size)
+                  chip(s, cx, cy, lab, accs[i % len(accs)], size, h)
                   cx += w + gap
               return cy
 
@@ -496,166 +496,6 @@ jobs:
                              f'<rect x="{N(fx+c*1.1)}" y="{N(fy+c*1.1)}" width="{N(.8*c)}" height="{N(.8*c)}" fill="{col}"/>')
               return "".join(out)
 
-          # ---------------------------------------------------------------- builders
-          def b_header():
-              s = Svg(960, 410, "Harsh Sinha - Java Backend and Full Stack Developer")
-              slab(s, 6, 6, 948, 372, "cyan", r=32, depth=12)
-              cid = s.uid("c")
-              s.defs.append(f'<clipPath id="{cid}"><rect x="520" y="10" width="430" height="364"/></clipPath>')
-              ox, oy, p = 735, 300, 38
-              d = []
-              iso = lambda i, j: (ox + (i - j) * p * .866, oy - 170 + (i + j) * p * .5)
-              for t in range(-6, 7):
-                  a, b, c, e = iso(t, -6), iso(t, 6), iso(-6, t), iso(6, t)
-                  d.append(f"M{N(a[0])},{N(a[1])}L{N(b[0])},{N(b[1])}M{N(c[0])},{N(c[1])}L{N(e[0])},{N(e[1])}")
-              s.add(f'<g clip-path="url(#{cid})"><path d="{"".join(d)}" fill="none" stroke="{A("cyan")}" stroke-opacity=".2"/>')
-              for i, (bx, by, w, h, acc) in enumerate([(690, 250, 76, 64, "cyan"), (800, 170, 58, 96, "violet"),
-                                                       (860, 285, 46, 40, "green"), (620, 150, 40, 34, "amber")]):
-                  s.add(floaty(box(bx, by, w, w, h, A(acc)), 6, 4.5, i * 1.1))
-              s.add("</g>")
-              s.add(tx(44, 66, "JAVA BACKEND & FULL STACK DEVELOPER", 13, A("cyan"), 700, mono=True, ls=3))
-              s.add(tx(44, 150, "HARSH SINHA", 66, P["text"], 800))
-              s.add(tx(44, 192, "Computer Science Engineering (AI & ML) / 2026", 17, P["sub"]))
-              tags = ["Spring Boot and REST APIs", "Relational databases", "Full-stack development",
-                      "AI and machine learning", "Data structures and algorithms"]
-              n = len(tags)
-              for i, t in enumerate(tags):
-                  a, b, e = i / n, (i + 1) / n, .015
-                  kt = f"0;{a:.3f};{a+e:.3f};{max(b-e, a+e):.3f};{b:.3f};1"
-                  anim = f'<animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="{kt}" dur="{3*n}s" repeatCount="indefinite"/>'
-                  s.add(tx(44, 248, "> " + t, 20, A("violet"), 600, mono=True, extra=' opacity="0"').replace("</text>", anim + "</text>"))
-              flow(s, 44, 288, ["Java", "Spring Boot", "MySQL", "REST APIs"], ["cyan", "violet", "green", "amber"], 500)
-              return s.render()
-
-          def b_button(key, sub):
-              name = BRAND[key][3]
-              s = Svg(230, 88, name)
-              base = BRAND[key][0]
-              base = base if lum(base) > .12 else lighten(base, .38)
-              ink = "#0B1020" if lum(base) > .6 else "#FFFFFF"
-              face = s.grad([(0, lighten(base, .28)), (1, darken(base, .12))])
-              cid = s.uid("c")
-              s.defs.append(f'<clipPath id="{cid}"><rect x="8" y="6" width="214" height="62" rx="20"/></clipPath>')
-              s.add(f'<rect x="20" y="22" width="190" height="62" rx="20" fill="{P["shadow"]}" opacity="{P["shadowop"]}" filter="url(#blur)"/>',
-                    f'<rect x="8" y="14" width="214" height="62" rx="20" fill="{darken(base, .5)}"/>',
-                    f'<rect x="8" y="6" width="214" height="62" rx="20" fill="{face}"/>',
-                    f'<g clip-path="url(#{cid})"><rect x="8" y="6" width="214" height="30" fill="url(#shine)" opacity=".45"/>'
-                    f'<rect x="-120" y="6" width="70" height="62" fill="url(#sheen)" transform="skewX(-18)">'
-                    f'<animate attributeName="x" from="-120" to="260" dur="5s" repeatCount="indefinite"/></rect></g>',
-                    f'<rect x="8" y="6" width="214" height="62" rx="20" fill="none" stroke="{lighten(base, .55)}" stroke-opacity=".7"/>',
-                    glyph(key, 44, 37, 30, ink), tx(72, 35, name, 16, ink, 800),
-                    tx(72, 54, sub, 11, ink, 600, extra=' opacity=".85"'))
-              return s.render()
-
-          def b_link(label, acc, gkey):
-              s = Svg(200, 64, label)
-              base = ACC[acc][1]
-              face = s.grad([(0, lighten(base, .22)), (1, darken(base, .1))])
-              s.add(f'<rect x="8" y="14" width="184" height="42" rx="21" fill="{darken(base, .5)}"/>',
-                    f'<rect x="8" y="8" width="184" height="42" rx="21" fill="{face}"/>',
-                    '<rect x="14" y="10" width="172" height="18" rx="9" fill="#fff" opacity=".22"/>',
-                    f'<rect x="8" y="8" width="184" height="42" rx="21" fill="none" stroke="{lighten(base, .5)}" stroke-opacity=".7"/>',
-                    glyph(gkey, 36, 29, 20, "#FFFFFF"), tx(56, 34, label, 13, "#FFFFFF", 800, ls=1))
-              return s.render()
-
-          def b_about():
-              s = Svg(960, 340, "About Harsh Sinha")
-              slab(s, 6, 6, 948, 306, "violet", r=32, depth=12)
-              head(s, 44, 52, "ABOUT ME", "Java backend and full-stack developer", None, "violet", 26)
-              para = ("Computer Science Engineering graduate (AI & ML), 2026. I build Java and Spring Boot backends, "
-                      "design relational databases and ship full-stack products, with hands-on machine learning work alongside.")
-              for i, line in enumerate(textwrap.wrap(para, 46)):
-                  s.add(tx(44, 134 + i * 24, line, 15, P["sub"]))
-              chip(s, 44, 262, "CSE (AI & ML) / 2026", "violet")
-              nodes = [("Java", "Backend", "cyan"), ("Full", "Stack", "violet"), ("REST", "APIs", "green"),
-                       ("Relational", "Databases", "amber"), ("AI &", "ML", "pink"), ("Problem", "Solving", "blue")]
-              pts = [(590, 150), (678, 150), (766, 150), (634, 232), (722, 232), (810, 232)]
-              for i, ((l1, l2, acc), (x, y)) in enumerate(zip(nodes, pts)):
-                  s.add(floaty(hexa(s, x, y, 46, A(acc)) + tx(x, y - 2, l1, 12, P["text"], 800, "middle")
-                               + tx(x, y + 14, l2, 11, P["sub"], 600, "middle"), 4, 4 + i * .3, i * .7))
-              return s.render()
-
-          def b_lang():
-              s = Svg(960, 300, "Programming Languages")
-              slab(s, 6, 6, 948, 266, "amber", r=32, depth=12)
-              head(s, 44, 46, "01 / LANGUAGES", "Programming Languages", None, "amber", 26)
-              for i, k in enumerate(["java", "python", "js", "c", "sql"]):
-                  x = 74 + i * 172
-                  s.add(f'<ellipse cx="{x+42}" cy="222" rx="54" ry="11" fill="{P["shadow"]}" opacity="{P["shadowop"]*.7:.2f}" filter="url(#blur)"/>')
-                  s.add(floaty(tile(s, k, x, 112, 84, None, 14), 7, 3.6 + i * .3, i * .6))
-              return s.render()
-
-          def b_backend():
-              s = Svg(960, 430, "Backend Development")
-              slab(s, 6, 6, 948, 396, "green", r=32, depth=12)
-              head(s, 44, 46, "02 / BACKEND", "Backend Development", "APIs, security and persistence on the JVM", "green", 26)
-              layers = [("JDBC", "blue"), ("Spring Data JPA", "teal"), ("Spring Boot", "green"),
-                        ("Spring Security", "amber"), ("REST APIs", "cyan")]
-              for i, (lab, acc) in enumerate(layers):
-                  cy = 340 - i * 40
-                  s.add(box(660, cy, 120, 120, 24, A(acc)))
-                  s.add(f'<path d="M772,{cy-12} H788" stroke="{A(acc)}" stroke-opacity=".7" stroke-dasharray="3 4"/>')
-                  chip(s, 792, cy - 27, lab, acc)
-              for i, (k, lab) in enumerate([("flask", "Flask"), ("fastapi", "FastAPI · basics"), ("node", "Node.js · basics")]):
-                  s.add(floaty(tile(s, k, 52 + i * 150, 190, 66, lab, 12), 5, 4 + i * .4, i * .9))
-              s.add(tx(44, 336, "Layered Spring architecture from REST controllers down to JDBC.", 14, P["sub"]))
-              return s.render()
-
-          def b_frontend():
-              s = Svg(960, 340, "Frontend Development")
-              slab(s, 6, 6, 948, 306, "blue", r=32, depth=12)
-              head(s, 44, 46, "03 / FRONTEND", "Frontend Development", "Responsive interfaces and data dashboards", "blue", 26)
-              for i, (k, lab) in enumerate([("html", "HTML5"), ("css", "CSS3"), ("react", "React · basics"), ("chartjs", "Chart.js")]):
-                  s.add(floaty(tile(s, k, 44 + i * 118, 170, 66, lab, 12), 5, 4 + i * .3, i * .7))
-              wx, wy = 540, 44
-              window(s, wx, wy, 380, 230, "dashboard.html", "blue")
-              for i in range(3):
-                  s.add(f'<rect x="{wx+24+i*70}" y="{wy+44}" width="58" height="14" rx="7" fill="{A("blue")}" opacity="{.8 if i == 0 else .25}"/>')
-              base = wy + 205
-              for i, v in enumerate([.55, .8, .45, .9, .65, .75]):
-                  bh, dur = 100 * v, f"{4 + i * .4:.1f}s"
-                  x = wx + 30 + i * 54
-                  s.add(f'<rect x="{x}" y="{N(base-bh)}" width="34" height="{N(bh)}" rx="5" fill="{A("blue")}" opacity=".85">'
-                        f'<animate attributeName="height" values="{N(bh*.4)};{N(bh)};{N(bh*.4)}" dur="{dur}" repeatCount="indefinite"/>'
-                        f'<animate attributeName="y" values="{N(base-bh*.4)};{N(base-bh)};{N(base-bh*.4)}" dur="{dur}" repeatCount="indefinite"/></rect>')
-              s.add(f'<path d="M{wx+20},{base} H{wx+360}" stroke="{P["edge"]}"/>')
-              return s.render()
-
-          def b_desktop():
-              s = Svg(960, 270, "Desktop Application Development")
-              slab(s, 6, 6, 948, 236, "orange", r=32, depth=12)
-              head(s, 44, 46, "04 / DESKTOP", "Desktop Applications", "Native Java GUI clients", "orange", 26)
-              s.add(floaty(tile(s, "swing", 44, 134, 66, "Java Swing", 12), 5, 4, 0))
-              window(s, 520, 38, 400, 170, "SwingApp.java", "orange")
-              for i in range(3):
-                  y = 86 + i * 30
-                  s.add(f'<rect x="548" y="{y}" width="70" height="12" rx="6" fill="{P["sub"]}" opacity=".35"/>',
-                        f'<rect x="640" y="{y-6}" width="250" height="24" rx="6" fill="{P["bg1"]}" stroke="{A("orange")}" stroke-opacity=".5"/>')
-              s.add(f'<rect x="640" y="174" width="90" height="26" rx="8" fill="{A("orange")}"/>')
-              return s.render()
-
-          def b_db():
-              s = Svg(960, 370, "Databases")
-              slab(s, 6, 6, 948, 336, "violet", r=32, depth=12)
-              head(s, 44, 46, "05 / DATABASES", "Databases", "Relational design and query performance", "violet", 26)
-              flow(s, 44, 170, ["Database Design", "Composite Indexing", "SQL Query Optimization"], ["violet", "blue", "pink"], 400, 13, 10, 42)
-              col = A("violet")
-              nodes = {"r": (470, 118), "a": (420, 186), "b": (520, 186), "l1": (395, 254), "l2": (445, 254), "l3": (495, 254), "l4": (545, 254)}
-              for u, v in [("r", "a"), ("r", "b"), ("a", "l1"), ("a", "l2"), ("b", "l3"), ("b", "l4")]:
-                  s.add(f'<path d="M{nodes[u][0]},{nodes[u][1]+11} L{nodes[v][0]},{nodes[v][1]-11}" stroke="{col}" stroke-opacity=".5"/>')
-              for key, (x, y) in nodes.items():
-                  s.add(f'<rect x="{x-22}" y="{y-11}" width="44" height="22" rx="6" fill="{P["panel"]}" stroke="{col}" stroke-width="1.4"/>')
-              s.add(f'<circle r="4.5" fill="{lighten(col, .3)}" filter="url(#glow)"><animateMotion dur="3s" repeatCount="indefinite" path="M470,118 L420,186 L445,254 L445,254 L420,186 L470,118"/></circle>')
-              s.add(tx(470, 292, "B-TREE INDEX", 10, P["sub"], 700, "middle", True, 2))
-              for cx, k, acc, lab in [(660, "mysql", "blue", "MySQL"), (830, "postgres", "violet", "PostgreSQL")]:
-                  c = A(acc)
-                  body = cylinder(s, cx, 120, 62, 18, 140, c)
-                  for yy in (165, 210):
-                      body += f'<path d="M{cx-62},{yy} A62,18 0 0 0 {cx+62},{yy}" fill="none" stroke="#fff" stroke-opacity=".22"/>'
-                  s.add(floaty(body + glyph(k, cx, 205, 46, "#FFFFFF"), 5, 4.5, 0 if k == "mysql" else 1.4))
-                  s.add(tx(cx, 304, lab, 13, P["sub"], 600, "middle"))
-              return s.render()
-
           def neural(s, xs, counts, cy, gap, acc, r=9):
               col = A(acc)
               pos = [[(x, cy + (k - (n - 1) / 2) * gap) for k in range(n)] for x, n in zip(xs, counts)]
@@ -677,201 +517,359 @@ jobs:
                             f'<circle cx="{N(x)}" cy="{N(y)}" r="{r*.45:.1f}" fill="{core}"><animate attributeName="r" values="{r*.3:.1f};{r*.6:.1f};{r*.3:.1f}" dur="{2 + ((li + k) % 4) * .4:.1f}s" repeatCount="indefinite"/></circle>')
               return pos
 
-          def b_ai():
-              s = Svg(960, 450, "Artificial Intelligence and Machine Learning")
-              slab(s, 6, 6, 948, 416, "pink", r=32, depth=12)
-              head(s, 44, 46, "06 / AI & ML", "AI & Machine Learning", "Classical ML, model serving and generative AI APIs", "pink", 26)
-              for i, k in enumerate(["numpy", "pandas", "sklearn", "claude", "gemini"]):
-                  s.add(floaty(tile(s, k, 44 + i * 90, 150, 56, None, 11), 4, 4 + i * .3, i * .5))
-              flow(s, 44, 262, ["SVC", "Random Forest", "Model Serialization", "Model Evaluation", "Generative AI", "Prompt Engineering"],
-                   ["pink", "violet", "blue", "cyan", "amber", "green"], 500, 12, 10, 42)
-              xs = [590, 700, 810, 900]
-              neural(s, xs, [3, 5, 5, 2], 240, 58, "pink")
-              for x, lab in zip(xs, ["INPUT", "HIDDEN", "HIDDEN", "OUTPUT"]):
-                  s.add(tx(x, 96, lab, 10, P["sub"], 700, "middle", True, 1))
+          # ---------------------------------------------------------------- builders: hero
+          def b_header():
+              s = Svg(960, 296, "Harsh Sinha - Java Backend and Full Stack Developer")
+              slab(s, 6, 6, 948, 262, "cyan", r=32, depth=12)
+              cid = s.uid("c")
+              s.defs.append(f'<clipPath id="{cid}"><rect x="520" y="10" width="430" height="254"/></clipPath>')
+              ox, oy, p = 735, 300, 38
+              d = []
+              iso = lambda i, j: (ox + (i - j) * p * .866, oy - 170 + (i + j) * p * .5)
+              for t in range(-6, 7):
+                  a, b, c, e = iso(t, -6), iso(t, 6), iso(-6, t), iso(6, t)
+                  d.append(f"M{N(a[0])},{N(a[1])}L{N(b[0])},{N(b[1])}M{N(c[0])},{N(c[1])}L{N(e[0])},{N(e[1])}")
+              s.add(f'<g clip-path="url(#{cid})"><path d="{"".join(d)}" fill="none" stroke="{A("cyan")}" stroke-opacity=".2"/>')
+              for i, (bx, by, w, h, acc) in enumerate([(690, 190, 76, 64, "cyan"), (800, 128, 58, 70, "violet"),
+                                                       (862, 212, 46, 40, "green"), (622, 112, 40, 34, "amber")]):
+                  s.add(floaty(box(bx, by, w, w, h, A(acc)), 6, 4.5, i * 1.1))
+              s.add("</g>")
+              s.add(tx(44, 54, "JAVA BACKEND & FULL STACK DEVELOPER", 13, A("cyan"), 700, mono=True, ls=3))
+              s.add(tx(44, 124, "HARSH SINHA", 62, P["text"], 800))
+              s.add(tx(44, 160, "Computer Science Engineering (AI & ML) / 2026", 16, P["sub"]))
+              tags = ["Spring Boot and REST APIs", "Relational databases", "Full-stack development",
+                      "AI and machine learning", "Data structures and algorithms"]
+              n = len(tags)
+              for i, t in enumerate(tags):
+                  a, b, e = i / n, (i + 1) / n, .015
+                  kt = f"0;{a:.3f};{a+e:.3f};{max(b-e, a+e):.3f};{b:.3f};1"
+                  anim = f'<animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="{kt}" dur="{3*n}s" repeatCount="indefinite"/>'
+                  s.add(tx(44, 198, "> " + t, 19, A("violet"), 600, mono=True, extra=' opacity="0"').replace("</text>", anim + "</text>"))
+              flow(s, 44, 222, ["Java", "Spring Boot", "MySQL", "REST APIs"], ["cyan", "violet", "green", "amber"], 500)
               return s.render()
 
-          def b_tools():
-              s = Svg(960, 400, "Developer Tools and Cloud")
-              slab(s, 6, 6, 948, 366, "teal", r=32, depth=12)
-              head(s, 44, 46, "07 / TOOLS & CLOUD", "Developer Tools & Cloud", None, "teal", 26)
-              tools = [("git", "Git", "orange"), ("github", "GitHub", "violet"), ("maven", "Maven", "red"),
-                       ("postman", "Postman", "amber"), ("junit", "JUnit", "green"), ("linux", "Linux", "blue")]
-              pts = [(96, 160), (184, 160), (272, 160), (140, 276), (228, 276), (316, 276)]
-              for i, ((k, name, acc), (x, y)) in enumerate(zip(tools, pts)):
-                  s.add(floaty(hexa(s, x, y, 40, A(acc)) + glyph(k, x, y, 32, A(acc)) + tx(x, y + 64, name, 12, P["sub"], 600, "middle"),
-                               4, 4 + i * .3, i * .5))
-              shapes = ('<circle cx="620" cy="225" r="50"/><circle cx="700" cy="190" r="66"/><circle cx="800" cy="215" r="56"/>'
-                        '<circle cx="868" cy="250" r="38"/><rect x="600" y="225" width="268" height="80" rx="40"/>')
-              cloud = (f'<g fill="{P["panel"]}" stroke="{A("teal")}" stroke-width="5" stroke-linejoin="round">{shapes}</g>'
-                       f'<g fill="{P["panel"]}">{shapes}</g>')
-              cloud += tile(s, "render", 650, 185, 62, None, 12) + tile(s, "oracle", 770, 185, 62, None, 12)
-              s.add(floaty(cloud, 6, 5, 0))
-              s.add(tx(745, 346, "Render deployment / OCI fundamentals", 11, P["sub"], 600, "middle", True))
+          def b_button(key, sub):
+              name = BRAND[key][3]
+              s = Svg(236, 92, name)
+              base = BRAND[key][0]
+              base = base if lum(base) > .12 else lighten(base, .38)
+              ink = "#0B1020" if lum(base) > .6 else "#FFFFFF"
+              gid, cid = s.uid("o"), s.uid("c")
+              face = s.grad([(0, mix(P["panel"], base, .28)), (1, P["panel"])])
+              s.defs.append(f'<radialGradient id="{gid}" cx=".35" cy=".28" r=".85"><stop offset="0" stop-color="{lighten(base, .6)}"/>'
+                            f'<stop offset=".5" stop-color="{base}"/><stop offset="1" stop-color="{darken(base, .5)}"/></radialGradient>')
+              s.defs.append(f'<clipPath id="{cid}"><rect x="8" y="6" width="220" height="64" rx="20"/></clipPath>')
+              s.add(f'<rect x="20" y="20" width="196" height="64" rx="20" fill="{P["shadow"]}" opacity="{P["shadowop"]}" filter="url(#blur)"/>',
+                    f'<rect x="8" y="14" width="220" height="64" rx="20" fill="{P["side"]}"/>',
+                    f'<rect x="8" y="6" width="220" height="64" rx="20" fill="{face}"/>',
+                    f'<g clip-path="url(#{cid})"><rect x="8" y="6" width="220" height="30" fill="url(#shine)" opacity="{.12 if MODE == "dark" else .5}"/>'
+                    f'<rect x="34" y="66" width="168" height="4" rx="2" fill="{base}"/>'
+                    f'<rect x="-120" y="6" width="70" height="64" fill="url(#sheen)" transform="skewX(-18)">'
+                    f'<animate attributeName="x" from="-120" to="260" dur="5s" repeatCount="indefinite"/></rect></g>',
+                    f'<rect x="8" y="6" width="220" height="64" rx="20" fill="none" stroke="{base}" stroke-opacity=".75" stroke-width="1.4"/>',
+                    f'<ellipse cx="50" cy="62" rx="18" ry="4" fill="#000" opacity=".35"/>',
+                    f'<circle cx="50" cy="38" r="22" fill="url(#{gid})"/>',
+                    f'<ellipse cx="43" cy="28" rx="11" ry="6" fill="#fff" opacity=".35"/>',
+                    glyph(key, 50, 38, 22, ink),
+                    tx(84, 35, name, 14, P["text"], 800), tx(84, 54, sub, 11, P["sub"], 600),
+                    f'<path d="M206,30 L214,38 L206,46" fill="none" stroke="{base}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">'
+                    f'<animateTransform attributeName="transform" type="translate" values="0 0;3 0;0 0" dur="1.6s" repeatCount="indefinite"/></path>')
+              return s.render()
+
+          def b_link(label, acc, gkey):
+              s = Svg(200, 64, label)
+              base = ACC[acc][1]
+              face = s.grad([(0, lighten(base, .22)), (1, darken(base, .1))])
+              s.add(f'<rect x="8" y="14" width="184" height="42" rx="21" fill="{darken(base, .5)}"/>',
+                    f'<rect x="8" y="8" width="184" height="42" rx="21" fill="{face}"/>',
+                    '<rect x="14" y="10" width="172" height="18" rx="9" fill="#fff" opacity=".22"/>',
+                    f'<rect x="8" y="8" width="184" height="42" rx="21" fill="none" stroke="{lighten(base, .5)}" stroke-opacity=".7"/>',
+                    glyph(gkey, 34, 29, 20, "#FFFFFF"), tx(52, 33, label, 12, "#FFFFFF", 800, ls=1))
+              return s.render()
+
+          def b_about():
+              s = Svg(472, 412, "About Harsh Sinha")
+              slab(s, 6, 6, 460, 372, "violet", r=28, depth=12)
+              head(s, 28, 40, "ABOUT ME", "Harsh Sinha", None, "violet", 30)
+              s.add(tx(28, 104, "Java Backend & Full Stack Developer", 14, A("violet"), 700))
+              para = ("Computer Science Engineering graduate (AI & ML), 2026. I build Java and Spring Boot backends, "
+                      "design relational databases and ship full-stack products, with hands-on machine learning work alongside.")
+              for i, line in enumerate(textwrap.wrap(para, 54)):
+                  s.add(tx(28, 142 + i * 22, line, 13, P["sub"]))
+              flow(s, 28, 232, ["Java Backend", "Full Stack", "REST APIs", "Relational Databases", "AI & ML", "Problem Solving"],
+                   ["cyan", "violet", "green", "amber", "pink", "blue"], 444, 12, 10, 38)
+              chip(s, 28, 334, "CSE (AI & ML) / 2026", "violet", 12)
+              s.add(floaty(box(372, 350, 30, 30, 22, A("cyan")), 5, 4, 0), floaty(box(424, 342, 24, 24, 16, A("violet")), 4, 3.6, 1))
               return s.render()
 
           def b_core():
-              s = Svg(960, 430, "Core Computer Science")
-              slab(s, 6, 6, 948, 396, "cyan", r=32, depth=12)
-              head(s, 44, 46, "08 / FUNDAMENTALS", "Core Computer Science", None, "cyan", 26)
-              C = (590, 215)
-              ring = [("Object-Oriented", "Programming", "violet"), ("Database", "Management", "blue"),
-                      ("Operating", "Systems", "green"), ("Computer", "Networks", "amber"),
-                      ("Software Dev", "Life Cycle", "pink"), ("System Design", "HLD & LLD", "orange")]
+              s = Svg(472, 412, "Core Computer Science")
+              slab(s, 6, 6, 460, 372, "cyan", r=28, depth=12)
+              head(s, 28, 40, "FUNDAMENTALS", "Core Computer Science", None, "cyan", 22)
+              C = (236, 232)
+              ring = [("Networks", "Computer", "amber"), ("SDLC", "Life Cycle", "pink"), ("System", "Design HLD/LLD", "orange"),
+                      ("OS", "Operating System", "green"), ("DBMS", "Database Mgmt", "blue"), ("OOP", "Object-Oriented", "violet")]
               pos = {"c": C}
               for k in range(6):
                   ang = math.radians(k * 60)
-                  pos[k] = (C[0] + 290 * math.cos(ang), C[1] + 125 * math.sin(ang))
-              edges = [("c", k) for k in range(6)] + [(k, (k + 1) % 6) for k in range(6)]
-              flow_edges(s, edges, pos, A("cyan"), .3)
+                  pos[k] = (C[0] + 96 * math.cos(ang), C[1] + 96 * math.sin(ang))
+              flow_edges(s, [("c", k) for k in range(6)], pos, A("cyan"), .3)
               for k, (a, b, acc) in enumerate(ring):
                   x, y = pos[k]
-                  s.add(floaty(hexa(s, x, y, 52, A(acc)) + tx(x, y - 2, a, 10, P["text"], 800, "middle")
-                               + tx(x, y + 13, b, 10, P["sub"], 600, "middle"), 4, 4 + k * .3, k * .6))
-              s.add(floaty(hexa(s, C[0], C[1], 62, A("cyan")) + tx(C[0], C[1] - 4, "Data Structures", 11.5, P["text"], 800, "middle")
-                           + tx(C[0], C[1] + 13, "& Algorithms", 11.5, P["text"], 800, "middle"), 5, 5, 0))
+                  s.add(floaty(hexa(s, x, y, 48, A(acc)) + tx(x, y - 2, a, 13, P["text"], 800, "middle")
+                               + tx(x, y + 13, b, 8.5, P["sub"], 600, "middle"), 4, 4 + k * .3, k * .6))
+              s.add(floaty(hexa(s, C[0], C[1], 54, A("cyan")) + tx(C[0], C[1] - 6, "DSA", 20, P["text"], 800, "middle")
+                           + tx(C[0], C[1] + 10, "Data Structures", 8.5, P["sub"], 600, "middle")
+                           + tx(C[0], C[1] + 22, "& Algorithms", 8.5, P["sub"], 600, "middle"), 5, 5, 0))
               return s.render()
 
+          # ---------------------------------------------------------------- builders: skills (half width)
+          def b_backend():
+              s = Svg(472, 334, "Backend Development")
+              slab(s, 6, 6, 460, 300, "green", r=28, depth=12)
+              head(s, 28, 36, "BACKEND", "Backend Development", None, "green", 22)
+              layers = [("JDBC", "blue"), ("Spring Data JPA", "teal"), ("Spring Boot", "green"),
+                        ("Spring Security", "amber"), ("REST APIs", "cyan")]
+              for i, (lab, acc) in enumerate(layers):
+                  cy = 262 - i * 31
+                  s.add(box(104, cy, 70, 70, 17, A(acc)))
+                  s.add(f'<path d="M168,{cy} H176" stroke="{A(acc)}" stroke-opacity=".8" stroke-dasharray="3 3"/>')
+                  chip(s, 178, cy - 14, lab, acc, 12)
+              for i, (k, lab) in enumerate([("flask", "Flask"), ("fastapi", "FastAPI · basics"), ("node", "Node.js · basics")]):
+                  s.add(floaty(tile(s, k, 372, 84 + i * 68, 48, lab, 10), 4, 4 + i * .4, i * .9))
+              return s.render()
+
+          def b_lang_desk():
+              s = Svg(472, 334, "Programming Languages and Desktop Application Development")
+              slab(s, 6, 6, 460, 136, "amber", r=28, depth=12)
+              head(s, 28, 30, "LANGUAGES", "Programming Languages", None, "amber", 20)
+              for i, k in enumerate(["java", "python", "js", "c", "sql"]):
+                  s.add(floaty(tile(s, k, 28 + i * 92, 70, 44, None, 11), 4, 3.6 + i * .3, i * .6))
+              slab(s, 6, 168, 460, 138, "orange", r=28, depth=12)
+              head(s, 28, 192, "DESKTOP", "Desktop Applications", None, "orange", 20)
+              s.add(floaty(tile(s, "swing", 28, 232, 44, "Java Swing", 11), 4, 4, 0))
+              s.add(tx(86, 258, "Native Java GUI clients", 12, P["sub"]))
+              window(s, 262, 186, 180, 112, "SwingApp.java", "orange")
+              for i in range(2):
+                  y = 230 + i * 26
+                  s.add(f'<rect x="276" y="{y}" width="36" height="10" rx="5" fill="{P["sub"]}" opacity=".35"/>',
+                        f'<rect x="320" y="{y-5}" width="110" height="20" rx="6" fill="{P["bg1"]}" stroke="{A("orange")}" stroke-opacity=".5"/>')
+              s.add(f'<rect x="320" y="274" width="62" height="16" rx="8" fill="{A("orange")}"/>')
+              return s.render()
+
+          def b_frontend():
+              s = Svg(472, 326, "Frontend Development")
+              slab(s, 6, 6, 460, 292, "blue", r=28, depth=12)
+              head(s, 28, 36, "FRONTEND", "Frontend Development", None, "blue", 22)
+              for i, (k, lab) in enumerate([("html", "HTML5"), ("css", "CSS3"), ("react", "React · basics"), ("chartjs", "Chart.js")]):
+                  s.add(floaty(tile(s, k, 28 + i * 100, 80, 46, lab, 11), 4, 4 + i * .3, i * .7))
+              wx, wy, ww, wh = 28, 164, 416, 124
+              window(s, wx, wy, ww, wh, "dashboard.html", "blue")
+              for i in range(3):
+                  s.add(f'<rect x="{wx+16+i*66}" y="{wy+40}" width="56" height="12" rx="6" fill="{A("blue")}" opacity="{.85 if i == 0 else .25}"/>')
+              base = wy + wh - 14
+              for i, v in enumerate([.55, .8, .45, .9, .65, .75, .6]):
+                  bh, dur = 52 * v, f"{4 + i * .4:.1f}s"
+                  x = wx + 16 + i * 36
+                  s.add(f'<rect x="{x}" y="{N(base-bh)}" width="22" height="{N(bh)}" rx="4" fill="{A("blue")}" opacity=".85">'
+                        f'<animate attributeName="height" values="{N(bh*.4)};{N(bh)};{N(bh*.4)}" dur="{dur}" repeatCount="indefinite"/>'
+                        f'<animate attributeName="y" values="{N(base-bh*.4)};{N(base-bh)};{N(base-bh*.4)}" dur="{dur}" repeatCount="indefinite"/></rect>')
+              s.add(f'<path d="M{wx+12},{base} H{wx+404}" stroke="{P["edge"]}"/>')
+              line = "M316,262 L342,246 L368,254 L394,232 L424,240"
+              s.add(f'<path d="{line}" fill="none" stroke="{A("cyan")}" stroke-opacity=".25" stroke-width="2"/>',
+                    f'<path d="{line}" fill="none" stroke="{A("cyan")}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" pathLength="100" stroke-dasharray="100" filter="url(#glow)">'
+                    '<animate attributeName="stroke-dashoffset" from="100" to="0" dur="3s" repeatCount="indefinite"/></path>')
+              return s.render()
+
+          def b_db():
+              s = Svg(472, 326, "Databases")
+              slab(s, 6, 6, 460, 292, "violet", r=28, depth=12)
+              head(s, 28, 36, "DATABASES", "Databases", None, "violet", 22)
+              for cx, k, acc, lab in [(70, "mysql", "blue", "MySQL"), (172, "postgres", "violet", "PostgreSQL")]:
+                  c = A(acc)
+                  body = cylinder(s, cx, 92, 40, 12, 78, c)
+                  for yy in (122, 148):
+                      body += f'<path d="M{cx-40},{yy} A40,12 0 0 0 {cx+40},{yy}" fill="none" stroke="#fff" stroke-opacity=".22"/>'
+                  s.add(floaty(body + glyph(k, cx, 136, 32, "#FFFFFF"), 4, 4.5, 0 if k == "mysql" else 1.4))
+                  s.add(tx(cx, 198, lab, 12, P["sub"], 600, "middle"))
+              col = A("violet")
+              nodes = {"r": (366, 100), "a": (322, 148), "b": (410, 148), "l1": (302, 196), "l2": (342, 196), "l3": (390, 196), "l4": (430, 196)}
+              for u, v in [("r", "a"), ("r", "b"), ("a", "l1"), ("a", "l2"), ("b", "l3"), ("b", "l4")]:
+                  s.add(f'<path d="M{nodes[u][0]},{nodes[u][1]+10} L{nodes[v][0]},{nodes[v][1]-10}" stroke="{col}" stroke-opacity=".5"/>')
+              for x, y in nodes.values():
+                  s.add(f'<rect x="{x-18}" y="{y-10}" width="36" height="20" rx="6" fill="{P["panel"]}" stroke="{col}" stroke-width="1.4"/>')
+              s.add(f'<circle r="4.5" fill="{lighten(col, .3)}" filter="url(#glow)"><animateMotion dur="3s" repeatCount="indefinite" path="M366,100 L322,148 L342,196 L342,196 L322,148 L366,100"/></circle>')
+              s.add(tx(366, 216, "B-TREE INDEX", 9, P["sub"], 700, "middle", True, 2))
+              flow(s, 28, 226, ["Database Design", "Composite Indexing", "SQL Query Optimization"], ["violet", "blue", "pink"], 444, 12, 10, 36)
+              return s.render()
+
+          def b_ai():
+              s = Svg(472, 364, "Artificial Intelligence and Machine Learning")
+              slab(s, 6, 6, 460, 330, "pink", r=28, depth=12)
+              head(s, 28, 36, "AI & ML", "AI & Machine Learning", None, "pink", 22)
+              for i, k in enumerate(["numpy", "pandas", "sklearn", "claude", "gemini"]):
+                  s.add(floaty(tile(s, k, 28 + i * 92, 76, 46, None, 11), 4, 4 + i * .3, i * .5))
+              neural(s, [90, 190, 290, 390], [3, 4, 4, 2], 198, 28, "pink", 7)
+              flow(s, 28, 262, ["SVC", "Random Forest", "Model Serialization", "Model Evaluation", "Generative AI", "Prompt Engineering"],
+                   ["pink", "violet", "blue", "cyan", "amber", "green"], 444, 11, 10, 34)
+              return s.render()
+
+          def b_tools():
+              s = Svg(472, 364, "Developer Tools and Cloud")
+              slab(s, 6, 6, 460, 330, "teal", r=28, depth=12)
+              head(s, 28, 36, "TOOLS & CLOUD", "Developer Tools & Cloud", None, "teal", 22)
+              tools = [("git", "Git", "orange"), ("github", "GitHub", "violet"), ("maven", "Maven", "red"),
+                       ("postman", "Postman", "amber"), ("junit", "JUnit", "green"), ("linux", "Linux", "blue")]
+              pts = [(62, 130), (138, 130), (214, 130), (100, 196), (176, 196), (252, 196)]
+              for i, ((k, name, acc), (x, y)) in enumerate(zip(tools, pts)):
+                  s.add(floaty(hexa(s, x, y, 38, A(acc)) + glyph(k, x, y - 8, 24, A(acc)) + tx(x, y + 22, name, 9, P["sub"], 600, "middle"),
+                               4, 4 + i * .3, i * .5))
+              shapes = ('<circle cx="338" cy="196" r="32"/><circle cx="378" cy="170" r="40"/><circle cx="416" cy="194" r="30"/>'
+                        '<rect x="308" y="196" width="138" height="40" rx="20"/>')
+              cloud = (f'<g fill="{P["panel"]}" stroke="{A("teal")}" stroke-width="5" stroke-linejoin="round">{shapes}</g>'
+                       f'<g fill="{P["panel"]}">{shapes}</g>')
+              cloud += tile(s, "render", 326, 176, 44, "", 11) + tile(s, "oracle", 382, 176, 44, "", 11)
+              s.add(floaty(cloud, 5, 5, 0))
+              s.add(tx(377, 262, "Render / OCI fundamentals", 9.5, P["sub"], 600, "middle", True))
+              window(s, 28, 268, 416, 62, "terminal", "teal")
+              s.add(tx(46, 312, "$", 11, A("teal"), 800, mono=True), tx(60, 312, "git push origin main", 11, P["text"], 600, mono=True),
+                    tx(46, 325, "$", 11, A("teal"), 800, mono=True), tx(60, 325, "mvn test", 11, P["text"], 600, mono=True))
+              return s.render()
+
+          # ---------------------------------------------------------------- builders: projects
           def b_nexexam():
-              s = Svg(960, 480, "NexExam - Secure Examination Portal")
-              slab(s, 6, 6, 948, 446, "cyan", r=32, depth=12)
-              head(s, 44, 46, "PROJECT 01 / SECURE EXAMINATION PORTAL", "NexExam", None, "cyan", 40)
-              feats = ["Role-based access for administrators, examiners and students", "AI-based examination proctoring",
-                       "Automated certificates with unique serial numbers and QR verification",
-                       "Performance analytics across 6+ categories", "Deployed on Render"]
-              y = 134
-              for f in feats:
-                  s.add(f'<circle cx="52" cy="{y-5}" r="4" fill="{A("cyan")}"/>')
-                  for ln in textwrap.wrap(f, 42):
-                      s.add(tx(66, y, ln, 14, P["text"]))
-                      y += 20
-                  y += 9
-              flow(s, 44, 332, ["Java", "Spring Boot", "Spring Security", "MySQL", "PostgreSQL", "HTML", "CSS", "JavaScript", "Chart.js", "JUnit"],
-                   ["cyan", "violet", "green", "amber", "blue"], 440, 11, 8, 34)
-              wx, wy = 470, 40
-              window(s, wx, wy, 450, 250, "nexexam / dashboard", "cyan")
+              s = Svg(472, 484, "NexExam - Secure Examination Portal")
+              slab(s, 6, 6, 460, 450, "cyan", r=28, depth=12)
+              head(s, 28, 36, "PROJECT 01 / EXAM PORTAL", "NexExam", None, "cyan", 32)
+              wx, wy, ww, wh = 28, 92, 416, 150
+              window(s, wx, wy, ww, wh, "nexexam / dashboard", "cyan")
               tabs = [("Admin", "0;.33;.34;1", "1;1;0;0"), ("Examiner", "0;.33;.34;.66;.67;1", "0;0;1;1;0;0"), ("Student", "0;.66;.67;1", "0;0;1;1")]
               for i, (lab, kt, vals) in enumerate(tabs):
-                  x = wx + 20 + i * 78
-                  s.add(f'<rect x="{x}" y="{wy+44}" width="70" height="22" rx="11" fill="none" stroke="{A("cyan")}" stroke-opacity=".6"/>',
-                        f'<rect x="{x}" y="{wy+44}" width="70" height="22" rx="11" fill="{A("cyan")}" opacity="0"><animate attributeName="opacity" values="{vals}" keyTimes="{kt}" dur="6s" repeatCount="indefinite"/></rect>',
-                        tx(x + 35, wy + 59, lab, 11, P["text"], 700, "middle"))
-              bx, by = wx + 275, wy + 40
-              s.add(f'<rect x="{bx}" y="{by+4}" width="150" height="28" rx="14" fill="{P["bg1"]}" stroke="{A("red")}" stroke-opacity=".7"/>',
-                    f'<ellipse cx="{bx+24}" cy="{by+18}" rx="10" ry="6" fill="none" stroke="{A("red")}" stroke-width="1.6"/>',
-                    f'<circle cx="{bx+24}" cy="{by+18}" r="3" fill="{A("red")}"><animate attributeName="r" values="2;3.6;2" dur="2s" repeatCount="indefinite"/></circle>',
-                    tx(bx + 42, by + 22, "AI PROCTOR", 10, P["text"], 700, mono=True, ls=1),
-                    f'<circle cx="{bx+134}" cy="{by+18}" r="3" fill="{A("red")}"><animate attributeName="opacity" values="1;.2;1" dur="1.2s" repeatCount="indefinite"/></circle>')
-              base = wy + 208
+                  x = wx + 16 + i * 70
+                  s.add(f'<rect x="{x}" y="{wy+38}" width="62" height="20" rx="10" fill="none" stroke="{A("cyan")}" stroke-opacity=".6"/>',
+                        f'<rect x="{x}" y="{wy+38}" width="62" height="20" rx="10" fill="{A("cyan")}" opacity="0"><animate attributeName="opacity" values="{vals}" keyTimes="{kt}" dur="6s" repeatCount="indefinite"/></rect>',
+                        tx(x + 31, wy + 52, lab, 10, P["text"], 700, "middle"))
+              bx, by = wx + 240, wy + 36
+              s.add(f'<rect x="{bx}" y="{by}" width="150" height="24" rx="12" fill="{P["bg1"]}" stroke="{A("red")}" stroke-opacity=".7"/>',
+                    f'<ellipse cx="{bx+22}" cy="{by+12}" rx="9" ry="5" fill="none" stroke="{A("red")}" stroke-width="1.6"/>',
+                    f'<circle cx="{bx+22}" cy="{by+12}" r="2.6" fill="{A("red")}"><animate attributeName="r" values="1.8;3.2;1.8" dur="2s" repeatCount="indefinite"/></circle>',
+                    tx(bx + 38, by + 16, "AI PROCTOR", 10, P["text"], 700, mono=True, ls=1),
+                    f'<circle cx="{bx+134}" cy="{by+12}" r="3" fill="{A("red")}"><animate attributeName="opacity" values="1;.2;1" dur="1.2s" repeatCount="indefinite"/></circle>')
+              base = wy + wh - 24
               for i, v in enumerate([.5, .8, .62, .9, .7, .85]):
-                  bh, dur = 90 * v, f"{4 + i * .5:.1f}s"
-                  x = wx + 24 + i * 36
-                  s.add(f'<rect x="{x}" y="{N(base-bh)}" width="26" height="{N(bh)}" rx="5" fill="{A("cyan")}" opacity=".85">'
+                  bh, dur = 50 * v, f"{4 + i * .5:.1f}s"
+                  x = wx + 18 + i * 30
+                  s.add(f'<rect x="{x}" y="{N(base-bh)}" width="20" height="{N(bh)}" rx="4" fill="{A("cyan")}" opacity=".85">'
                         f'<animate attributeName="height" values="{N(bh*.45)};{N(bh)};{N(bh*.45)}" dur="{dur}" repeatCount="indefinite"/>'
                         f'<animate attributeName="y" values="{N(base-bh*.45)};{N(base-bh)};{N(base-bh*.45)}" dur="{dur}" repeatCount="indefinite"/></rect>')
-              s.add(tx(wx + 24, wy + 232, "Performance analytics / 6+ categories", 10, P["sub"], 600, mono=True))
-              dcx, dcy, dr = wx + 380, wy + 130, 34
+              s.add(tx(wx + 18, wy + wh - 8, "Performance analytics / 6+ categories", 9.5, P["sub"], 600, mono=True))
+              dcx, dcy, dr = wx + 330, wy + 100, 26
               dc = 2 * math.pi * dr
-              s.add(f'<circle cx="{dcx}" cy="{dcy}" r="{dr}" fill="none" stroke="{P["empty"]}" stroke-width="10"/>',
-                    f'<circle cx="{dcx}" cy="{dcy}" r="{dr}" fill="none" stroke="{A("cyan")}" stroke-width="10" stroke-linecap="round" stroke-dasharray="{dc*.7:.1f} {dc:.1f}">'
+              s.add(f'<circle cx="{dcx}" cy="{dcy}" r="{dr}" fill="none" stroke="{P["empty"]}" stroke-width="9"/>',
+                    f'<circle cx="{dcx}" cy="{dcy}" r="{dr}" fill="none" stroke="{A("cyan")}" stroke-width="9" stroke-linecap="round" stroke-dasharray="{dc*.7:.1f} {dc:.1f}">'
                     f'<animateTransform attributeName="transform" type="rotate" from="0 {dcx} {dcy}" to="360 {dcx} {dcy}" dur="8s" repeatCount="indefinite"/></circle>',
-                    tx(dcx, dcy + 4, "SCORE", 10, P["sub"], 700, "middle", True))
-              s.add(floaty(f'<g transform="translate(580,362) scale(1.9)"><path d="M0,-34 L28,-23 V8 C28,24 13,34 0,40 C-13,34 -28,24 -28,8 V-23 Z" '
-                           f'fill="{s.grad([(0, lighten(A("cyan"), .2)), (1, ACC["cyan"][1])])}" stroke="{lighten(A("cyan"), .5)}" stroke-width="1.2" filter="url(#glow)"/>'
-                           '<rect x="-9" y="-2" width="18" height="14" rx="3" fill="#fff"/>'
-                           '<path d="M-5,-2 V-8 A5,5 0 0 1 5,-8 V-2" fill="none" stroke="#fff" stroke-width="2.4"/></g>', 6, 4.5, 0))
-              s.add(tx(580, 440, "SECURE ACCESS CONTROL", 10, P["sub"], 700, "middle", True, 2))
-              cx0, cy0 = 690, 238
-              cert = (f'<rect x="{cx0+6}" y="{cy0+10}" width="230" height="160" rx="14" fill="{P["shadow"]}" opacity="{P["shadowop"]}" filter="url(#blur)"/>'
-                      f'<rect x="{cx0}" y="{cy0}" width="230" height="160" rx="14" fill="{P["panel"]}" stroke="{A("cyan")}" stroke-width="1.6"/>'
-                      f'<rect x="{cx0}" y="{cy0}" width="230" height="46" rx="14" fill="url(#shine)" opacity=".18"/>'
-                      + tx(cx0 + 18, cy0 + 28, "CERTIFICATE", 12, A("cyan"), 800, mono=True, ls=3)
-                      + f'<rect x="{cx0+18}" y="{cy0+50}" width="110" height="8" rx="4" fill="{P["sub"]}" opacity=".4"/>'
-                      + f'<rect x="{cx0+18}" y="{cy0+68}" width="80" height="8" rx="4" fill="{P["sub"]}" opacity=".25"/>'
-                      + f'<circle cx="{cx0+44}" cy="{cy0+114}" r="20" fill="{A("cyan")}" opacity=".9"/>'
-                      + f'<path d="M{cx0+35},{cy0+114} l7,7 l13,-14" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>'
-                      + qr(cx0 + 150, cy0 + 84, 58, P["text"], P["panel"])
-                      + tx(cx0 + 18, cy0 + 152, "Unique serial / QR verified", 10, P["sub"], 600, mono=True))
-              s.add(floaty(cert, 5, 5, 1.2))
+                    tx(dcx, dcy + 3, "SCORE", 9, P["sub"], 700, "middle", True))
+              shield = (f'<g transform="translate(86,318) scale(1.3)"><path d="M0,-34 L28,-23 V8 C28,24 13,34 0,40 C-13,34 -28,24 -28,8 V-23 Z" '
+                        f'fill="{s.grad([(0, lighten(A("cyan"), .2)), (1, ACC["cyan"][1])])}" stroke="{lighten(A("cyan"), .5)}" stroke-width="1.2" filter="url(#glow)"/>'
+                        '<rect x="-9" y="-2" width="18" height="14" rx="3" fill="#fff"/>'
+                        '<path d="M-5,-2 V-8 A5,5 0 0 1 5,-8 V-2" fill="none" stroke="#fff" stroke-width="2.4"/></g>')
+              s.add(floaty(shield, 5, 4.5, 0))
+              for i, t_ in enumerate(["ROLE-BASED", "ACCESS", "CONTROL"]):
+                  s.add(tx(134, 306 + i * 14, t_, 10, P["sub"], 700, mono=True, ls=1))
+              cx0, cy0 = 228, 262
+              cert = (f'<rect x="{cx0+5}" y="{cy0+9}" width="216" height="108" rx="14" fill="{P["shadow"]}" opacity="{P["shadowop"]}" filter="url(#blur)"/>'
+                      f'<rect x="{cx0}" y="{cy0}" width="216" height="108" rx="14" fill="{P["panel"]}" stroke="{A("cyan")}" stroke-width="1.6"/>'
+                      f'<rect x="{cx0}" y="{cy0}" width="216" height="40" rx="14" fill="url(#shine)" opacity=".18"/>'
+                      + tx(cx0 + 16, cy0 + 24, "CERTIFICATE", 11, A("cyan"), 800, mono=True, ls=3)
+                      + f'<rect x="{cx0+16}" y="{cy0+36}" width="100" height="7" rx="3.5" fill="{P["sub"]}" opacity=".4"/>'
+                      + f'<rect x="{cx0+16}" y="{cy0+50}" width="70" height="7" rx="3.5" fill="{P["sub"]}" opacity=".25"/>'
+                      + f'<circle cx="{cx0+34}" cy="{cy0+78}" r="15" fill="{A("cyan")}" opacity=".9"/>'
+                      + f'<path d="M{cx0+27},{cy0+78} l5,5 l10,-11" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/>'
+                      + qr(cx0 + 152, cy0 + 40, 48, P["text"], P["panel"])
+                      + tx(cx0 + 16, cy0 + 102, "Unique serial / QR verified", 9, P["sub"], 600, mono=True))
+              s.add(floaty(cert, 4, 5, 1.2))
+              flow(s, 28, 388, ["Java", "Spring Boot", "Spring Security", "MySQL", "PostgreSQL", "HTML", "CSS", "JavaScript", "Chart.js", "JUnit", "Render"],
+                   ["cyan", "violet", "green", "amber", "blue"], 444, 9.5, 6, 30, 24)
               return s.render()
 
           def b_med():
-              s = Svg(960, 470, "Medicine Recommendation System")
-              slab(s, 6, 6, 948, 436, "green", r=32, depth=12)
-              head(s, 44, 46, "PROJECT 02 / MACHINE LEARNING", "Medicine Recommendation", "Clinical-record based recommendation prototype", "green", 34)
+              s = Svg(472, 484, "Medicine Recommendation System")
+              slab(s, 6, 6, 460, 450, "green", r=28, depth=12)
+              head(s, 28, 36, "PROJECT 02 / MACHINE LEARNING", "Medicine Recommendation", None, "green", 28)
               for i, (num, lab, acc) in enumerate([("4,900+", "CLINICAL RECORDS", "green"), ("85%", "REPORTED ACCURACY", "teal"), ("36h", "HACKODISHA 5.0", "cyan")]):
-                  x = 44 + i * 148
+                  x = 28 + i * 142
                   face = s.grad([(0, mix(P["panel"], A(acc), .35)), (1, P["panel"])])
-                  s.add(f'<rect x="{x}" y="{146}" width="138" height="64" rx="32" fill="{darken(A(acc), .5)}"/>',
-                        f'<rect x="{x}" y="140" width="138" height="64" rx="32" fill="{face}" stroke="{A(acc)}" stroke-width="1.6"/>',
-                        f'<rect x="{x+12}" y="144" width="114" height="22" rx="11" fill="#fff" opacity="{P["hi"]*.35:.2f}"/>',
-                        tx(x + 69, 170, num, 24, P["text"], 800, "middle"), tx(x + 69, 191, lab, 9.5, P["sub"], 700, "middle", True))
-              ecg = "M44,262 H120 l10,-8 l10,8 H190 l8,-40 l12,70 l10,-30 H300 l10,-8 l10,8 H478"
+                  s.add(f'<rect x="{x}" y="98" width="132" height="56" rx="28" fill="{darken(A(acc), .5)}"/>',
+                        f'<rect x="{x}" y="92" width="132" height="56" rx="28" fill="{face}" stroke="{A(acc)}" stroke-width="1.6"/>',
+                        f'<rect x="{x+12}" y="95" width="108" height="18" rx="9" fill="#fff" opacity="{P["hi"]*.35:.2f}"/>',
+                        tx(x + 66, 122, num, 21, P["text"], 800, "middle"), tx(x + 66, 138, lab, 8.5, P["sub"], 700, "middle", True))
+              ecg = "M28,192 H100 l8,-6 l8,6 H150 l7,-30 l10,52 l9,-22 H236 l8,-6 l8,6 H444"
               s.add(f'<path d="{ecg}" fill="none" stroke="{A("green")}" stroke-opacity=".25" stroke-width="2"/>',
                     f'<path d="{ecg}" fill="none" stroke="{A("green")}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" pathLength="1000" stroke-dasharray="1000" filter="url(#glow)">'
                     '<animate attributeName="stroke-dashoffset" from="1000" to="0" dur="3s" repeatCount="indefinite"/></path>')
-              s.add(f'<path d="M52,296 h6 v-6 h6 v6 h6 v6 h-6 v6 h-6 v-6 h-6 z" fill="{A("green")}"/>',
-                    tx(80, 308, "Healthcare-focused ML prototype", 13, P["sub"]))
-              flow(s, 44, 332, ["Python", "Flask", "Scikit-learn", "SVC", "Random Forest", "NumPy", "Pandas"],
-                   ["green", "teal", "amber", "violet", "pink", "blue", "cyan"], 500, 12, 10, 40)
-              xs = [590, 690, 790, 890]
-              neural(s, xs, [4, 6, 6, 3], 255, 40, "green")
-              for x, lab in zip(xs, ["INPUT", "FEATURES", "MODELS", "OUTPUT"]):
-                  s.add(tx(x, 112, lab, 10, P["sub"], 700, "middle", True, 1))
-              w1 = chip(s, 560, 392, "Flask REST API", "green", 12)
-              s.add(f'<path d="M{560+w1+8},407 H{560+w1+44}" stroke="{A("green")}" stroke-width="2" stroke-dasharray="4 4"><animate attributeName="stroke-dashoffset" from="16" to="0" dur="1s" repeatCount="indefinite"/></path>')
-              chip(s, 560 + w1 + 52, 392, "Render", "blue", 12)
-              capsule = (f'<g transform="translate(905,68) rotate(35)"><path d="M0,-14 H-20 A14,14 0 0 0 -20,14 H0 Z" fill="{A("green")}"/>'
-                         f'<path d="M0,-14 H20 A14,14 0 0 1 20,14 H0 Z" fill="{A("pink")}"/>'
-                         '<rect x="-34" y="-12" width="68" height="10" rx="5" fill="#fff" opacity=".3"/></g>')
+              s.add(f'<path d="M30,222 h5 v-5 h5 v5 h5 v5 h-5 v5 h-5 v-5 h-5 z" fill="{A("green")}"/>',
+                    tx(54, 232, "Healthcare-focused ML prototype", 12, P["sub"]))
+              neural(s, [78, 182, 286, 390], [4, 5, 5, 3], 290, 22, "green", 6)
+              flow(s, 28, 346, ["Python", "Flask", "Scikit-learn", "SVC", "Random Forest", "NumPy", "Pandas"],
+                   ["green", "teal", "amber", "violet", "pink", "blue", "cyan"], 444, 9.5, 6, 30, 24)
+              x = 28
+              for i, (lab, acc) in enumerate([("Flask REST API", "green"), ("Model Serialization", "violet"), ("Render", "blue")]):
+                  w = chip(s, x, 410, lab, acc, 9.5, 24)
+                  if i < 2:
+                      s.add(f'<path d="M{x+w+4},422 H{x+w+22}" stroke="{A("green")}" stroke-width="2" stroke-dasharray="4 4"><animate attributeName="stroke-dashoffset" from="16" to="0" dur="1s" repeatCount="indefinite"/></path>')
+                  x += w + 26
+              capsule = (f'<g transform="translate(414,54) rotate(35)"><path d="M0,-12 H-18 A12,12 0 0 0 -18,12 H0 Z" fill="{A("green")}"/>'
+                         f'<path d="M0,-12 H18 A12,12 0 0 1 18,12 H0 Z" fill="{A("pink")}"/>'
+                         '<rect x="-30" y="-10" width="60" height="8" rx="4" fill="#fff" opacity=".3"/></g>')
               s.add(floaty(capsule, 6, 4, 0))
               return s.render()
 
           def b_emp():
-              s = Svg(960, 440, "Employee Management System")
-              slab(s, 6, 6, 948, 406, "orange", r=32, depth=12)
-              head(s, 44, 46, "PROJECT 03 / JAVA DESKTOP APPLICATION", "Employee Management", "CRUD operations, relational storage and indexed queries", "orange", 34)
-              window(s, 44, 140, 460, 210, "EmployeeManagement.java", "orange")
+              s = Svg(960, 374, "Employee Management System")
+              slab(s, 6, 6, 948, 340, "orange", r=32, depth=12)
+              head(s, 44, 36, "PROJECT 03 / JAVA DESKTOP APPLICATION", "Employee Management", "Employee record management with CRUD, relational storage and indexed queries", "orange", 34)
+              window(s, 44, 118, 440, 170, "EmployeeManagement.java", "orange")
               cols = [(62, 40), (130, 120), (270, 90), (380, 90)]
               for x, w in cols:
-                  s.add(f'<rect x="{x}" y="180" width="{w}" height="12" rx="6" fill="{A("orange")}" opacity=".7"/>')
-              s.add(f'<rect x="54" y="199" width="440" height="22" rx="6" fill="{A("orange")}" opacity=".18">'
-                    '<animate attributeName="y" values="199;225;251;277;199" keyTimes="0;.25;.5;.75;1" calcMode="discrete" dur="6s" repeatCount="indefinite"/></rect>')
+                  s.add(f'<rect x="{x}" y="160" width="{w}" height="10" rx="5" fill="{A("orange")}" opacity=".7"/>')
+              s.add(f'<rect x="54" y="174" width="420" height="22" rx="6" fill="{A("orange")}" opacity=".18">'
+                    '<animate attributeName="y" values="174;198;222;246;174" keyTimes="0;.25;.5;.75;1" calcMode="discrete" dur="6s" repeatCount="indefinite"/></rect>')
               for r_ in range(4):
                   for x, w in cols:
-                      s.add(f'<rect x="{x}" y="{204+r_*26}" width="{w*.8:.0f}" height="10" rx="5" fill="{P["sub"]}" opacity=".3"/>')
+                      s.add(f'<rect x="{x}" y="{180+r_*24}" width="{w*.8:.0f}" height="8" rx="4" fill="{P["sub"]}" opacity=".3"/>')
               for i, (lab, acc) in enumerate([("Create", "green"), ("Read", "blue"), ("Update", "amber"), ("Delete", "red")]):
-                  chip(s, 60 + i * 84, 314, lab, acc, 11, 28)
-              chip(s, 530, 200, "JDBC", "amber", 12)
-              s.add(f'<path id="pipe" d="M504,245 H630" stroke="{A("orange")}" stroke-width="2" stroke-dasharray="5 5"/>')
+                  chip(s, 44 + i * 84, 300, lab, acc, 11, 26)
+              chip(s, 520, 130, "JDBC", "amber", 12)
+              s.add(f'<path d="M484,205 H616" stroke="{A("orange")}" stroke-width="2" stroke-dasharray="5 5"/>')
               for i in range(3):
-                  s.add(f'<circle r="4" fill="{lighten(A("orange"), .3)}" filter="url(#glow)"><animateMotion dur="2s" begin="-{i*.66:.2f}s" repeatCount="indefinite" path="M504,245 H630"/></circle>')
+                  s.add(f'<circle r="4" fill="{lighten(A("orange"), .3)}" filter="url(#glow)"><animateMotion dur="2s" begin="-{i*.66:.2f}s" repeatCount="indefinite" path="M484,205 H616"/></circle>')
               c = A("blue")
-              body = cylinder(s, 700, 190, 70, 20, 140, c)
-              for yy in (232, 276):
-                  body += f'<path d="M630,{yy} A70,20 0 0 0 770,{yy}" fill="none" stroke="#fff" stroke-opacity=".22"/>'
-              s.add(floaty(body + glyph("mysql", 700, 262, 50, "#FFFFFF"), 5, 4.5, 0))
-              s.add(tx(700, 372, "MySQL", 13, P["sub"], 600, "middle"))
+              body = cylinder(s, 680, 150, 64, 18, 110, c)
+              for yy in (186, 222):
+                  body += f'<path d="M616,{yy} A64,18 0 0 0 744,{yy}" fill="none" stroke="#fff" stroke-opacity=".22"/>'
+              s.add(floaty(body + glyph("mysql", 680, 215, 44, "#FFFFFF"), 5, 4.5, 0))
+              s.add(tx(680, 292, "MySQL", 13, P["sub"], 600, "middle"))
               col = A("orange")
-              nodes = {"r": (860, 190), "a": (815, 250), "b": (905, 250)}
+              nodes = {"r": (860, 150), "a": (812, 210), "b": (908, 210)}
               for u, v in [("r", "a"), ("r", "b")]:
                   s.add(f'<path d="M{nodes[u][0]},{nodes[u][1]+11} L{nodes[v][0]},{nodes[v][1]-11}" stroke="{col}" stroke-opacity=".6"/>')
               for x, y in nodes.values():
                   s.add(f'<rect x="{x-24}" y="{y-11}" width="48" height="22" rx="6" fill="{P["panel"]}" stroke="{col}" stroke-width="1.4"/>')
-              s.add(tx(860, 300, "COMPOSITE INDEX", 10, P["sub"], 700, "middle", True, 1))
-              flow(s, 44, 372, ["Java", "Swing", "JDBC", "MySQL"], ["orange", "amber", "blue", "cyan"], 400, 12)
+              s.add(tx(860, 252, "COMPOSITE INDEX", 10, P["sub"], 700, "middle", True, 1))
+              flow(s, 520, 304, ["Java", "Swing", "JDBC", "MySQL"], ["orange", "amber", "blue", "cyan"], 930, 12)
               return s.render()
 
+          # ---------------------------------------------------------------- builders: live stats
           def b_leetcode():
               lc = LC
-              s = Svg(960, 590, "LeetCode statistics")
-              slab(s, 6, 6, 948, 556, "amber", r=32, depth=12)
-              head(s, 44, 46, "COMPETITIVE PROGRAMMING / LEETCODE", "Problem Solving", None, "amber", 34)
+              s = Svg(960, 434, "LeetCode statistics")
+              slab(s, 6, 6, 948, 400, "amber", r=32, depth=12)
+              head(s, 44, 40, "COMPETITIVE PROGRAMMING / LEETCODE", "Problem Solving", None, "amber", 30)
               total = lc.get("total") or 0
               easy, med, hard = lc.get("easy"), lc.get("medium"), lc.get("hard")
               of = lc.get("of") or [None, None, None]
               known = None not in (easy, med, hard) and (easy + med + hard) > 0
-              cx, cy, r, sw = 160, 250, 78, 18
+              cx, cy, r, sw = 130, 176, 60, 16
               C = 2 * math.pi * r
               s.add(f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="none" stroke="{P["empty"]}" stroke-width="{sw}"/>')
               segs = [(easy, "teal"), (med, "amber"), (hard, "red")] if known else [(1, "amber")]
@@ -885,38 +883,41 @@ jobs:
                   s.add(f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="none" stroke="{A(a)}" stroke-width="{sw}" stroke-dasharray="{dash}" stroke-dashoffset="{-off:.1f}" transform="rotate(-90 {cx} {cy})">'
                         f'<animate attributeName="stroke-dasharray" from="0 {C:.1f}" to="{dash}" dur="1.6s" fill="freeze"/></circle>')
                   off += ln
-              s.add(tx(cx, cy + 12, f"{total:,}", 40, P["text"], 800, "middle"), tx(cx, cy + 36, "SOLVED", 11, P["sub"], 700, "middle", True, 2))
+              s.add(tx(cx, cy + 10, f"{total:,}", 32, P["text"], 800, "middle"), tx(cx, cy + 30, "SOLVED", 10, P["sub"], 700, "middle", True, 2))
               rows = [("Easy", easy, of[0], "teal"), ("Medium", med, of[1], "amber"), ("Hard", hard, of[2], "red")]
               for i, (lab, v, t_i, acc) in enumerate(rows):
-                  y = 170 + i * 62
+                  y = 128 + i * 46
                   frac = (v / t_i) if (v is not None and t_i) else ((v or 0) / max(total, 1))
                   frac = min(max(frac, 0), 1)
                   wbar = max(300 * frac, 10 if v else 0)
                   txt = "—" if v is None else f"{v:,}" + (f" / {t_i:,}" if t_i else "")
                   a = A(acc)
-                  s.add(tx(330, y, lab, 15, a, 800), tx(630, y, txt, 14, P["text"], 700, "end"),
-                        f'<rect x="330" y="{y+12}" width="300" height="16" rx="8" fill="{P["empty"]}"/>',
-                        f'<rect x="330" y="{y+16}" width="{wbar:.1f}" height="16" rx="8" fill="{darken(a, .5)}"><animate attributeName="width" from="0" to="{wbar:.1f}" dur="1.4s" fill="freeze"/></rect>',
-                        f'<rect x="330" y="{y+12}" width="{wbar:.1f}" height="16" rx="8" fill="{a}"><animate attributeName="width" from="0" to="{wbar:.1f}" dur="1.4s" fill="freeze"/></rect>',
-                        f'<rect x="334" y="{y+14}" width="{max(wbar-8, 0):.1f}" height="5" rx="2.5" fill="#fff" opacity=".3"><animate attributeName="width" from="0" to="{max(wbar-8, 0):.1f}" dur="1.4s" fill="freeze"/></rect>')
+                  s.add(tx(270, y, lab, 14, a, 800), tx(570, y, txt, 13, P["text"], 700, "end"),
+                        f'<rect x="270" y="{y+8}" width="300" height="14" rx="7" fill="{P["empty"]}"/>',
+                        f'<rect x="270" y="{y+11}" width="{wbar:.1f}" height="14" rx="7" fill="{darken(a, .5)}"><animate attributeName="width" from="0" to="{wbar:.1f}" dur="1.4s" fill="freeze"/></rect>',
+                        f'<rect x="270" y="{y+8}" width="{wbar:.1f}" height="14" rx="7" fill="{a}"><animate attributeName="width" from="0" to="{wbar:.1f}" dur="1.4s" fill="freeze"/></rect>',
+                        f'<rect x="274" y="{y+10}" width="{max(wbar-8, 0):.1f}" height="4" rx="2" fill="#fff" opacity=".3"><animate attributeName="width" from="0" to="{max(wbar-8, 0):.1f}" dur="1.4s" fill="freeze"/></rect>')
               rank = lc.get("rank")
-              s.add(floaty(hexa(s, 805, 235, 64, A("amber")) + tx(805, 232, "TOP RANK" if False else (f"{rank:,}" if rank else "—"), 20, P["text"], 800, "middle")
-                           + tx(805, 252, "GLOBAL RANK", 9.5, P["sub"], 700, "middle", True), 5, 5, 0))
+              s.add(floaty(hexa(s, 710, 170, 58, A("amber")) + tx(710, 168, f"{rank:,}" if rank else "—", 18, P["text"], 800, "middle")
+                           + tx(710, 186, "GLOBAL RANK", 9, P["sub"], 700, "middle", True), 5, 5, 0))
+              hv = "—" if hard is None else f"{hard:,}"
+              s.add(floaty(hexa(s, 850, 170, 58, A("red")) + tx(850, 168, hv, 22, P["text"], 800, "middle")
+                           + tx(850, 186, "HARD SOLVED", 9, P["sub"], 700, "middle", True), 5, 5.5, 1.5))
               stamp = "Cached snapshot" if lc.get("stale") else "Updated " + datetime.now(timezone.utc).strftime("%d %b %Y") + " UTC"
-              s.add(tx(805, 340, stamp, 10, P["sub"], 600, "middle", True))
-              s.add(tx(44, 386, "SUBMISSIONS / LAST 12 MONTHS", 11, P["sub"], 700, mono=True, ls=2))
-              ramp = heatmap(s, 44, 400, lc.get("cal") or {}, "amber")
-              s.add(tx(720, 540, "Less", 10, P["sub"], 600, "end", True))
-              for i, c in enumerate(ramp):
-                  s.add(f'<rect x="{728+i*18}" y="530" width="12" height="12" rx="3" fill="{c}"/>')
-              s.add(tx(828, 540, "More", 10, P["sub"], 600, "start", True))
+              s.add(tx(780, 258, stamp, 10, P["sub"], 600, "middle", True))
+              s.add(tx(44, 274, "SUBMISSIONS / LAST 12 MONTHS", 11, P["sub"], 700, mono=True, ls=2))
+              ramp = heatmap(s, 44, 288, lc.get("cal") or {}, "amber")
+              s.add(tx(760, 274, "Less", 10, P["sub"], 600, "end", True))
+              for i, c_ in enumerate(ramp):
+                  s.add(f'<rect x="{768+i*18}" y="264" width="12" height="12" rx="3" fill="{c_}"/>')
+              s.add(tx(868, 274, "More", 10, P["sub"], 600, "start", True))
               return s.render()
 
           def b_stats():
               gh = GH
-              s = Svg(960, 560, "GitHub analytics")
-              slab(s, 6, 6, 948, 526, "blue", r=32, depth=12)
-              head(s, 44, 46, "GITHUB ANALYTICS / LAST 12 MONTHS", "Contribution Overview", None, "blue", 30)
+              s = Svg(960, 444, "GitHub analytics")
+              slab(s, 6, 6, 948, 410, "blue", r=32, depth=12)
+              head(s, 44, 40, "GITHUB ANALYTICS / LAST 12 MONTHS", "Contribution Overview", None, "blue", 30)
               if not gh:
                   s.add(tx(44, 160, "GitHub data will appear after the next successful workflow run.", 16, P["sub"]))
                   return s.render()
@@ -925,12 +926,12 @@ jobs:
                        (gh["repos"], "REPOSITORIES", "green"), (gh["stars"], "STARS", "amber"), (gh["followers"], "FOLLOWERS", "pink"),
                        (cur, "CURRENT STREAK", "orange"), (best, "BEST STREAK", "red")]
               for i, (v, lab, acc) in enumerate(items):
-                  x, y, a = 44 + i * 110, 104, A(acc)
-                  tile_ = (f'<rect x="{x}" y="{y+8}" width="104" height="74" rx="14" fill="{darken(a, .55)}"/>'
-                           f'<rect x="{x}" y="{y}" width="104" height="74" rx="14" fill="{P["panel"]}" stroke="{a}" stroke-opacity=".8" stroke-width="1.4"/>'
+                  x, y, a = 44 + i * 110, 92, A(acc)
+                  tile_ = (f'<rect x="{x}" y="{y+8}" width="104" height="70" rx="14" fill="{darken(a, .55)}"/>'
+                           f'<rect x="{x}" y="{y}" width="104" height="70" rx="14" fill="{P["panel"]}" stroke="{a}" stroke-opacity=".8" stroke-width="1.4"/>'
                            f'<rect x="{x+14}" y="{y}" width="76" height="4" rx="2" fill="{a}"/>'
-                           f'<rect x="{x+6}" y="{y+6}" width="92" height="26" rx="10" fill="#fff" opacity="{P["hi"]*.25:.2f}"/>'
-                           + tx(x + 52, y + 44, f"{v:,}", 24, P["text"], 800, "middle") + tx(x + 52, y + 63, lab, 8.5, P["sub"], 700, "middle", True))
+                           f'<rect x="{x+6}" y="{y+6}" width="92" height="24" rx="10" fill="#fff" opacity="{P["hi"]*.25:.2f}"/>'
+                           + tx(x + 52, y + 42, f"{v:,}", 24, P["text"], 800, "middle") + tx(x + 52, y + 60, lab, 8.5, P["sub"], 700, "middle", True))
                   s.add(floaty(tile_, 3, 4 + i * .2, i * .4))
               months = {}
               for d_ in gh["days"]:
@@ -938,22 +939,22 @@ jobs:
               keys = sorted(months)[-12:]
               mx = max([months[k] for k in keys] + [1])
               names = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
-              base = 485
-              s.add(tx(44, 232, "MONTHLY CONTRIBUTIONS", 11, P["sub"], 700, mono=True, ls=2))
+              base = 372
+              s.add(tx(44, 200, "MONTHLY CONTRIBUTIONS", 11, P["sub"], 700, mono=True, ls=2))
               for i, k in enumerate(keys):
                   X, v = 70 + i * 42, months[k]
-                  h = 6 + 190 * v / mx
+                  h = 6 + 130 * v / mx
                   s.add(prism(X, base, 17, 9, h, A("cyan" if i % 2 else "blue")),
                         tx(X, base - h - 15, v, 10, P["text"], 700, "middle", True),
-                        tx(X, base + 28, names[int(k[5:]) - 1], 10, P["sub"], 600, "middle", True))
-              s.add(tx(620, 232, "TOP LANGUAGES", 11, P["sub"], 700, mono=True, ls=2))
+                        tx(X, base + 26, names[int(k[5:]) - 1], 10, P["sub"], 600, "middle", True))
+              s.add(tx(620, 200, "TOP LANGUAGES", 11, P["sub"], 700, mono=True, ls=2))
               langs = gh.get("langs") or []
               tot = sum(l[1] for l in langs) or 1
               top = langs[0][1] / tot if langs else 1
               if not langs:
-                  s.add(tx(620, 270, "No language data yet.", 14, P["sub"]))
+                  s.add(tx(620, 240, "No language data yet.", 14, P["sub"]))
               for i, (name, size, color) in enumerate(langs[:6]):
-                  y = 262 + i * 38
+                  y = 214 + i * 30
                   col = color if re.match(r"^#[0-9A-Fa-f]{6}$", color or "") else "#8B949E"
                   pct = size / tot
                   w = max(150 * pct / top, 8)
@@ -965,11 +966,11 @@ jobs:
               return s.render()
 
           def b_footer():
-              s = Svg(960, 150, "Code. Build. Learn. Repeat.")
-              slab(s, 6, 6, 948, 116, "violet", r=32, depth=12)
-              s.add(tx(44, 66, "CODE. BUILD. LEARN. REPEAT.", 28, P["text"], 800, ls=2),
-                    tx(44, 96, "Harsh Sinha / Java Backend & Full Stack Developer", 14, P["sub"]),
-                    floaty(box(820, 86, 44, 44, 26, A("cyan")), 5, 4, 0), floaty(box(890, 70, 28, 28, 16, A("violet")), 4, 3.6, 1))
+              s = Svg(960, 124, "Code. Build. Learn. Repeat.")
+              slab(s, 6, 6, 948, 88, "violet", r=32, depth=12)
+              s.add(tx(44, 56, "CODE. BUILD. LEARN. REPEAT.", 26, P["text"], 800, ls=2),
+                    tx(44, 80, "Harsh Sinha / Java Backend & Full Stack Developer", 13, P["sub"]),
+                    floaty(box(820, 74, 40, 40, 24, A("cyan")), 5, 4, 0), floaty(box(890, 60, 26, 26, 15, A("violet")), 4, 3.6, 1))
               return s.render()
 
           # ---------------------------------------------------------------- run
@@ -980,15 +981,16 @@ jobs:
               list(ex.map(icon, list(BRAND)))
           save("icons.json", ICONS)
 
-          BUILDERS = [("header", b_header), ("about", b_about), ("skills-languages", b_lang), ("skills-backend", b_backend),
-                      ("skills-frontend", b_frontend), ("skills-desktop", b_desktop), ("skills-database", b_db),
-                      ("skills-ai", b_ai), ("skills-tools", b_tools), ("core-cs", b_core), ("project-nexexam", b_nexexam),
-                      ("project-medicine", b_med), ("project-employee", b_emp), ("leetcode", b_leetcode),
-                      ("github-stats", b_stats), ("footer", b_footer)]
-          for key, sub in [("linkedin", "Professional network"), ("leetcode", "Problem solving"), ("gfg", "Practice and notes"), ("gmail", "Get in touch")]:
+          BUILDERS = [("header", b_header), ("about", b_about), ("core-cs", b_core),
+                      ("skills-backend", b_backend), ("skills-lang-desktop", b_lang_desk),
+                      ("skills-frontend", b_frontend), ("skills-database", b_db),
+                      ("skills-ai", b_ai), ("skills-tools", b_tools),
+                      ("project-nexexam", b_nexexam), ("project-medicine", b_med), ("project-employee", b_emp),
+                      ("leetcode", b_leetcode), ("github-stats", b_stats), ("footer", b_footer)]
+          for key, sub in [("linkedin", "Harsh Sinha"), ("leetcode", "@harshsnha"), ("gfg", "@harshsnud48"), ("gmail", "Say hello")]:
               BUILDERS.append((f"btn-{key}", lambda key=key, sub=sub: b_button(key, sub)))
-          for name, label, acc, gk in [("src-nexexam", "SOURCE CODE", "cyan", "github"), ("live-nexexam", "LIVE DEMO", "blue", "render"),
-                                       ("src-medicine", "SOURCE CODE", "green", "github"), ("live-medicine", "LIVE DEMO", "teal", "render")]:
+          for name, label, acc, gk in [("src-nexexam", "NEXEXAM · CODE", "cyan", "github"), ("live-nexexam", "NEXEXAM · LIVE", "blue", "render"),
+                                       ("src-medicine", "MEDICINE · CODE", "green", "github"), ("live-medicine", "MEDICINE · LIVE", "teal", "render")]:
               BUILDERS.append((f"link-{name}", lambda label=label, acc=acc, gk=gk: b_link(label, acc, gk)))
 
           failed = False
