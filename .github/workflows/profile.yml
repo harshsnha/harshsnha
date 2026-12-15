@@ -1,15 +1,13 @@
-name: Premium 3D Developer Profile
+name: Profile Graphics
 
 on:
   push:
     branches: [main]
     paths:
-      - '.github/workflows/profile.yml'
-      - 'README.md'
-
+      - ".github/workflows/profile.yml"
+      - "README.md"
   schedule:
-    - cron: '0 0 * * *'
-
+    - cron: "17 0 * * *"
   workflow_dispatch:
 
 permissions:
@@ -20,407 +18,1028 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  generate:
+  build:
     runs-on: ubuntu-latest
-
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
 
-      - name: Generate premium 3D profile cards
+      - name: Generate 3D profile graphics
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          mkdir -p assets
-
-          python3 <<'PY'
-          from pathlib import Path
+          python3 - <<'PY'
+          import json, math, re, subprocess, sys, textwrap, urllib.request
+          import xml.etree.ElementTree as ET
+          from concurrent.futures import ThreadPoolExecutor
+          from datetime import date, datetime, timedelta, timezone
           from html import escape
-          import textwrap
-          import json
-          import subprocess
+          from pathlib import Path
 
-          folder = Path("assets")
+          USER = "harshsnha"
+          LC_USER = "harshsnha"
+          ICON_VERSIONS = ["13", "11", "latest"]
+          OUT = Path("assets")
+          DATA = OUT / "data"
+          DATA.mkdir(parents=True, exist_ok=True)
 
-          CYAN = "#22D3EE"
-          PURPLE = "#A78BFA"
-          GREEN = "#34D399"
-          ORANGE = "#FBBF24"
-          BLUE = "#60A5FA"
-          PINK = "#F472B6"
+          FONT = "'Segoe UI',Inter,Roboto,Helvetica,Arial,sans-serif"
+          MONO = "'SF Mono','Fira Code',Consolas,'Courier New',monospace"
 
-          def text(x, y, value, size=20, color="#E2E8F0", weight=400):
-              return f'<text x="{x}" y="{y}" font-size="{size}" fill="{color}" font-weight="{weight}" font-family="Segoe UI, Arial, sans-serif">{escape(value)}</text>'
+          THEMES = {
+              "dark": dict(bg0="#050712", bg1="#0B1226", bg2="#142046", panel="#0D1530", edge="#2B3A66",
+                           text="#F1F5F9", sub="#9AA8C7", side="#02030A", grid="#8FA3D9", gridop=0.07,
+                           shadow="#000000", shadowop=0.6, hi=0.12, empty="#1A2547"),
+              "light": dict(bg0="#F4F7FF", bg1="#EAF0FF", bg2="#DCE6FF", panel="#FFFFFF", edge="#B6C4F5",
+                            text="#0F172A", sub="#475569", side="#9FB0EE", grid="#4F63D9", gridop=0.09,
+                            shadow="#2B3A8F", shadowop=0.22, hi=0.8, empty="#DDE5F7"),
+          }
+          ACC = {
+              "cyan": ("#22D3EE", "#0891B2"), "violet": ("#A78BFA", "#7C3AED"),
+              "green": ("#34D399", "#059669"), "amber": ("#FBBF24", "#D97706"),
+              "blue": ("#60A5FA", "#2563EB"), "pink": ("#F472B6", "#DB2777"),
+              "orange": ("#FB923C", "#EA580C"), "red": ("#F87171", "#DC2626"),
+              "teal": ("#2DD4BF", "#0D9488"),
+          }
+          P, MODE = {}, "dark"
+          GH = LC = None
 
-          def cube(x, y, size, color):
-              s = size
-              h = s * 0.5
-              return f'''
-              <g stroke="{color}" stroke-width="1.5">
-                <polygon points="{x},{y} {x+s},{y-h} {x+2*s},{y} {x+s},{y+h}"
-                  fill="{color}" fill-opacity="0.85"/>
-                <polygon points="{x},{y} {x+s},{y+h} {x+s},{y+h+s} {x},{y+s}"
-                  fill="{color}" fill-opacity="0.25"/>
-                <polygon points="{x+s},{y+h} {x+2*s},{y} {x+2*s},{y+s} {x+s},{y+h+s}"
-                  fill="{color}" fill-opacity="0.5"/>
-              </g>'''
+          BRAND = {
+              "java": ("#E76F00", "java|openjdk", "Jv", "Java"),
+              "python": ("#3776AB", "python", "Py", "Python"),
+              "js": ("#F7DF1E", "javascript", "JS", "JavaScript"),
+              "c": ("#5C6BC0", "c", "C", "C"),
+              "sql": ("#0EA5E9", "", "SQL", "SQL"),
+              "springboot": ("#6DB33F", "springboot|spring", "SB", "Spring Boot"),
+              "springsec": ("#4CAF50", "springsecurity", "Sec", "Spring Security"),
+              "jpa": ("#2E9E6B", "", "JPA", "Spring Data JPA"),
+              "rest": ("#0EA5E9", "", "API", "REST APIs"),
+              "jdbc": ("#6366F1", "", "JDBC", "JDBC"),
+              "flask": ("#4B5563", "flask", "Fl", "Flask"),
+              "fastapi": ("#009688", "fastapi", "FA", "FastAPI"),
+              "node": ("#5FA04E", "nodedotjs", "No", "Node.js"),
+              "html": ("#E34F26", "html5", "H5", "HTML5"),
+              "css": ("#1572B6", "css3|css", "C3", "CSS3"),
+              "react": ("#2BB6D6", "react", "Re", "React"),
+              "chartjs": ("#FF6384", "chartdotjs", "Ch", "Chart.js"),
+              "swing": ("#E76F00", "", "Sw", "Java Swing"),
+              "mysql": ("#4479A1", "mysql", "My", "MySQL"),
+              "postgres": ("#4169E1", "postgresql", "Pg", "PostgreSQL"),
+              "numpy": ("#2F7FB3", "numpy", "Np", "NumPy"),
+              "pandas": ("#6D55D4", "pandas", "Pd", "Pandas"),
+              "sklearn": ("#F7931E", "scikitlearn", "Sk", "Scikit-learn"),
+              "claude": ("#D97757", "claude|anthropic", "Cl", "Claude API"),
+              "gemini": ("#4285F4", "googlegemini", "Ge", "Gemini API"),
+              "git": ("#F05032", "git", "Gt", "Git"),
+              "github": ("#6E7681", "github", "GH", "GitHub"),
+              "maven": ("#C71A36", "apachemaven", "Mv", "Maven"),
+              "postman": ("#FF6C37", "postman", "Pm", "Postman"),
+              "junit": ("#25A162", "junit5", "Ju", "JUnit"),
+              "linux": ("#E6B422", "linux", "Lx", "Linux"),
+              "render": ("#2FCFA3", "render", "Rn", "Render"),
+              "oracle": ("#E2231A", "oracle", "Or", "Oracle Cloud"),
+              "linkedin": ("#0A66C2", "linkedin", "in", "LinkedIn"),
+              "leetcode": ("#FFA116", "leetcode", "LC", "LeetCode"),
+              "gfg": ("#2F8D46", "geeksforgeeks", "GfG", "GeeksforGeeks"),
+              "gmail": ("#EA4335", "gmail", "@", "Email"),
+          }
 
-          def background(w, h, color):
-              return f'''
-              <svg xmlns="http://www.w3.org/2000/svg"
-                   width="{w}" height="{h}" viewBox="0 0 {w} {h}">
+          # ---------------------------------------------------------------- helpers
+          def N(v):
+              t = f"{v:.1f}"
+              return t[:-2] if t.endswith(".0") else t
 
-                <defs>
-                  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-                    <stop offset="0%" stop-color="#172554"/>
-                    <stop offset="55%" stop-color="#0F172A"/>
-                    <stop offset="100%" stop-color="#080B14"/>
-                  </linearGradient>
+          def rgb(c): return [int(c[i:i + 2], 16) for i in (1, 3, 5)]
 
-                  <linearGradient id="edge">
-                    <stop offset="0%" stop-color="{color}"/>
-                    <stop offset="100%" stop-color="#312E81"/>
-                  </linearGradient>
+          def mix(a, b, t):
+              x, y = rgb(a), rgb(b)
+              return "#%02X%02X%02X" % tuple(round(x[i] + (y[i] - x[i]) * t) for i in range(3))
 
-                  <pattern id="grid" width="28" height="28"
-                           patternUnits="userSpaceOnUse">
-                    <path d="M 28 0 L 0 0 0 28"
-                          fill="none" stroke="#64748B"
-                          stroke-opacity="0.10"/>
-                  </pattern>
-                </defs>
+          def lighten(c, t): return mix(c, "#FFFFFF", t)
+          def darken(c, t): return mix(c, "#000000", t)
 
-                <rect x="14" y="15" width="{w-24}" height="{h-24}"
-                      rx="22" fill="#020617"/>
+          def lum(c):
+              r, g, b = (v / 255 for v in rgb(c))
+              return .2126 * r + .7152 * g + .0722 * b
 
-                <rect x="10" y="11" width="{w-24}" height="{h-24}"
-                      rx="22" fill="#1E293B"/>
+          def set_theme(m):
+              global MODE
+              MODE = m
+              P.clear()
+              P.update(THEMES[m])
 
-                <rect x="6" y="5" width="{w-24}" height="{h-24}"
-                      rx="22" fill="url(#bg)"
-                      stroke="url(#edge)" stroke-width="2"/>
+          def A(n): return ACC[n][0 if MODE == "dark" else 1]
 
-                <rect x="7" y="6" width="{w-26}" height="{h-26}"
-                      rx="21" fill="url(#grid)"/>
+          def load(name, default=None):
+              try:
+                  return json.loads((DATA / name).read_text("utf-8"))
+              except Exception:
+                  return default
 
-                <rect x="30" y="20" width="90" height="4"
-                      rx="2" fill="{color}"/>
-              '''
+          def save(name, obj):
+              (DATA / name).write_text(json.dumps(obj, indent=1, sort_keys=True), "utf-8")
 
-          def save(name, svg):
-              (folder / f"{name}.svg").write_text(
-                  svg + "</svg>", encoding="utf-8"
-              )
+          def http(url, body=None, headers=None, timeout=25):
+              h = {"User-Agent": "Mozilla/5.0 (profile-assets-generator)"}
+              h.update(headers or {})
+              req = urllib.request.Request(url, data=body, headers=h)
+              with urllib.request.urlopen(req, timeout=timeout) as r:
+                  return r.read().decode("utf-8")
 
-          def panel(name, title, subtitle, rows, color):
-              wrapped = []
+          # ---------------------------------------------------------------- brand icons (cached)
+          SAFE_PATH = re.compile(r"^[MmLlHhVvCcSsQqTtAaZz0-9eE.,\s+-]+$")
+          ICONS = load("icons.json", {})
+          TRIED = set()
 
-              for label, description in rows:
-                  lines = textwrap.wrap(description, width=76)
-                  wrapped.append((label, lines))
+          def icon(key):
+              if key in ICONS:
+                  return ICONS[key]
+              if key in TRIED:
+                  return None
+              TRIED.add(key)
+              for slug in BRAND[key][1].split("|"):
+                  if not slug:
+                      continue
+                  for v in ICON_VERSIONS:
+                      try:
+                          svg = http(f"https://cdn.jsdelivr.net/npm/simple-icons@{v}/icons/{slug}.svg", timeout=10)
+                          m = re.search(r'<path d="([^"]+)"', svg)
+                          if m and SAFE_PATH.match(m.group(1)):
+                              ICONS[key] = m.group(1)
+                              return ICONS[key]
+                      except Exception:
+                          continue
+              return None
 
-              height = 145 + sum(
-                  48 + len(lines) * 25
-                  for _, lines in wrapped
-              )
-
-              svg = background(960, height, color)
-              svg += text(38, 58, title, 30, color, 700)
-              svg += text(38, 88, subtitle, 18, "#94A3B8")
-              svg += cube(840, 43, 25, color)
-              svg += cube(890, 65, 13, PURPLE)
-
-              y = 125
-
-              for label, lines in wrapped:
-                  svg += f'<circle cx="43" cy="{y-5}" r="4" fill="{color}"/>'
-                  svg += text(60, y, label, 21, "#F8FAFC", 600)
-
-                  y += 27
-
-                  for line in lines:
-                      svg += text(60, y, line, 18, "#CBD5E1")
-                      y += 25
-
-                  y += 21
-
-              save(name, svg)
-
-          def button(name, title, subtitle, color):
-              svg = background(240, 100, color)
-              svg += text(24, 43, title, 21, color, 700)
-              svg += text(24, 66, subtitle, 13, "#CBD5E1")
-              svg += cube(182, 42, 15, color)
-              save(name, svg)
-
-          svg = background(960, 270, CYAN)
-
-          svg += text(40, 65, "SOFTWARE DEVELOPER", 18, CYAN, 700)
-          svg += text(40, 129, "HARSH SINHA", 58, "#F8FAFC", 700)
-          svg += text(43, 170, "Java Backend | Full Stack Development", 25, PURPLE, 600)
-          svg += text(43, 207, "Spring Boot  /  REST APIs  /  AI & ML  /  DSA", 20, "#94A3B8")
-
-          svg += cube(755, 85, 55, CYAN)
-          svg += cube(835, 48, 35, PURPLE)
-          svg += cube(855, 155, 25, BLUE)
-          svg += cube(755, 195, 18, GREEN)
-
-          save("header-3d", svg)
-
-          button("linkedin", "LinkedIn", "Connect with me", BLUE)
-          button("leetcode", "LeetCode", "Problem solving", ORANGE)
-          button("gfg", "GeeksforGeeks", "Coding practice", GREEN)
-          button("email", "Email", "Get in touch", PINK)
-
-          panel(
-              "about-3d",
-              "ABOUT ME",
-              "Developer Profile / 01",
-              [
-                  ("Education", "Computer Science Engineering Graduate (AI-ML), 2026."),
-                  ("Development", "Java backend and full-stack development using Spring Boot, REST APIs and relational databases."),
-                  ("Engineering Interests", "Authentication, database optimization, deployment and software architecture."),
-                  ("Problem Solving", "Data structures, algorithms, object-oriented programming and analytical thinking.")
-              ],
-              CYAN
-          )
-
-          panel(
-              "languages-3d",
-              "PROGRAMMING LANGUAGES",
-              "Technology Stack / 02",
-              [
-                  ("Java", "Object-oriented programming and backend application development."),
-                  ("Python", "Machine learning, Flask APIs and data analysis."),
-                  ("SQL", "Relational databases, indexing and query optimization."),
-                  ("JavaScript & C", "Web development and programming fundamentals.")
-              ],
-              ORANGE
-          )
-
-          panel(
-              "backend-3d",
-              "BACKEND ENGINEERING",
-              "Technology Stack / 03",
-              [
-                  ("Java & Spring", "Spring Boot, Spring Security, Spring Data JPA, JDBC and Java Swing."),
-                  ("API Development", "REST APIs, authentication, Flask and FastAPI fundamentals."),
-                  ("Application Development", "Maven, JUnit, software testing and deployment."),
-                  ("Additional Technologies", "Node.js fundamentals.")
-              ],
-              GREEN
-          )
-
-          panel(
-              "frontend-3d",
-              "FRONTEND DEVELOPMENT",
-              "Technology Stack / 04",
-              [
-                  ("Web Technologies", "HTML5, CSS3 and JavaScript."),
-                  ("Frameworks & Libraries", "React fundamentals and Chart.js."),
-                  ("Development Focus", "Web interfaces, dashboards and API integration.")
-              ],
-              BLUE
-          )
-
-          panel(
-              "database-3d",
-              "DATABASE ENGINEERING",
-              "Technology Stack / 05",
-              [
-                  ("Databases", "MySQL and PostgreSQL."),
-                  ("Database Concepts", "Relational database design, JDBC and indexing."),
-                  ("Performance", "SQL query optimization and composite indexes.")
-              ],
-              PURPLE
-          )
-
-          panel(
-              "ai-3d",
-              "ARTIFICIAL INTELLIGENCE & ML",
-              "Technology Stack / 06",
-              [
-                  ("Machine Learning", "Scikit-learn, SVC, Random Forest and model evaluation."),
-                  ("Data Analysis", "Python, NumPy, Pandas and data cleaning."),
-                  ("Generative AI", "Claude API, Gemini API and prompt engineering."),
-                  ("Model Deployment", "Model serialization and Flask API integration.")
-              ],
-              PINK
-          )
-
-          panel(
-              "tools-3d",
-              "DEVELOPMENT TOOLS & CLOUD",
-              "Technology Stack / 07",
-              [
-                  ("Development Tools", "Git, GitHub, Maven and Postman."),
-                  ("Testing", "JUnit and API testing."),
-                  ("Infrastructure", "Linux, Render and Oracle Cloud fundamentals.")
-              ],
-              CYAN
-          )
-
-          panel(
-              "core-3d",
-              "CORE COMPUTER SCIENCE",
-              "Engineering Fundamentals / 08",
-              [
-                  ("DSA", "Data Structures and Algorithms."),
-                  ("OOP", "Object-Oriented Programming."),
-                  ("DBMS", "Database Management Systems."),
-                  ("OS & Networks", "Operating Systems and Computer Networks."),
-                  ("System Design", "High-Level and Low-Level Design fundamentals."),
-                  ("Software Engineering", "Software development lifecycle and technical problem solving.")
-              ],
-              PURPLE
-          )
-
-          panel(
-              "nexexam-3d",
-              "NEXEXAM",
-              "01 / Secure Examination Portal",
-              [
-                  ("Architecture", "Java, Spring Boot, Spring Security, MySQL and PostgreSQL."),
-                  ("Access Control", "Role-based dashboards for administrators, examiners and students."),
-                  ("Key Features", "AI-based proctoring, automated certificates and QR-code verification."),
-                  ("Analytics", "Chart.js performance dashboard covering 6+ categories."),
-                  ("Deployment", "Deployed on Render with PostgreSQL and JUnit endpoint testing.")
-              ],
-              CYAN
-          )
-
-          panel(
-              "medicine-3d",
-              "MEDICINE RECOMMENDATION SYSTEM",
-              "02 / Machine Learning Application",
-              [
-                  ("Architecture", "Python, Flask REST API, Scikit-learn, SVC and Random Forest."),
-                  ("Dataset", "Trained on 4,900+ clinical records."),
-                  ("Model Performance", "85% reported prediction accuracy."),
-                  ("Development", "Prototype built during a 36-hour HackOdisha 5.0 sprint."),
-                  ("Deployment", "Machine learning model integrated with a deployed Flask API.")
-              ],
-              GREEN
-          )
-
-          panel(
-              "employee-3d",
-              "EMPLOYEE MANAGEMENT SYSTEM",
-              "03 / Java Desktop Application",
-              [
-                  ("Architecture", "Java Swing, JDBC and MySQL."),
-                  ("Functionality", "Complete create, read, update and delete operations."),
-                  ("Optimization", "Composite database indexing and SQL query optimization."),
-                  ("Purpose", "Efficient employee record management.")
-              ],
-              ORANGE
-          )
-
-          panel(
-              "coding-3d",
-              "COMPETITIVE PROGRAMMING",
-              "Algorithms / Problem Solving",
-              [
-                  ("LeetCode", "Data structures, algorithms and competitive programming."),
-                  ("GeeksforGeeks", "Programming practice and computer science fundamentals.")
-              ],
-              ORANGE
-          )
-
-          try:
-              query = '''
-              {
-                user(login: "harshsnha") {
-                  repositories(ownerAffiliations: OWNER, privacy: PUBLIC) {
-                    totalCount
-                  }
-                  followers {
-                    totalCount
-                  }
-                  contributionsCollection {
-                    contributionCalendar {
-                      totalContributions
-                    }
-                    totalCommitContributions
-                    totalPullRequestContributions
-                    totalIssueContributions
-                  }
-                }
+          # ---------------------------------------------------------------- data sources
+          GH_QUERY = """
+          query {
+            user(login: "__U__") {
+              createdAt
+              followers { totalCount }
+              repositories(ownerAffiliations: OWNER, privacy: PUBLIC, isFork: false, first: 100) {
+                totalCount
+                nodes { stargazerCount forkCount languages(first: 8, orderBy: {field: SIZE, direction: DESC}) { edges { size node { name color } } } }
               }
-              '''
+              contributionsCollection {
+                totalCommitContributions totalPullRequestContributions totalIssueContributions
+                contributionCalendar { totalContributions weeks { contributionDays { date contributionCount } } }
+              }
+            }
+          }
+          """
 
-              result = subprocess.check_output(
-                  ["gh", "api", "graphql", "-f", f"query={query}"],
-                  text=True
+          def get_github():
+              try:
+                  out = subprocess.run(["gh", "api", "graphql", "-f", "query=" + GH_QUERY.replace("__U__", USER)],
+                                       capture_output=True, text=True, timeout=120)
+                  if out.returncode:
+                      raise RuntimeError(out.stderr.strip() or "gh failed")
+                  u = json.loads(out.stdout)["data"]["user"]
+                  langs, stars, forks = {}, 0, 0
+                  for r in u["repositories"]["nodes"]:
+                      stars += r["stargazerCount"]
+                      forks += r["forkCount"]
+                      for e in r["languages"]["edges"]:
+                          lg = langs.setdefault(e["node"]["name"], {"size": 0, "color": e["node"]["color"] or "#8B949E"})
+                          lg["size"] += e["size"]
+                  cc = u["contributionsCollection"]
+                  cal = cc["contributionCalendar"]
+                  days = [{"d": x["date"], "c": x["contributionCount"]} for w in cal["weeks"] for x in w["contributionDays"]]
+                  data = {
+                      "repos": u["repositories"]["totalCount"], "stars": stars, "forks": forks,
+                      "followers": u["followers"]["totalCount"], "commits": cc["totalCommitContributions"],
+                      "prs": cc["totalPullRequestContributions"], "issues": cc["totalIssueContributions"],
+                      "total": cal["totalContributions"], "since": u["createdAt"][:4], "days": days,
+                      "langs": sorted(([k, v["size"], v["color"]] for k, v in langs.items()), key=lambda t: -t[1])[:8],
+                  }
+                  save("github.json", data)
+                  return data
+              except Exception as e:
+                  print("GitHub data unavailable:", e)
+                  return load("github.json")
+
+          LC_QUERY = "query($u:String!){matchedUser(username:$u){profile{ranking} submissionCalendar submitStatsGlobal{acSubmissionNum{difficulty count}}} allQuestionsCount{difficulty count}}"
+
+          def lc_calendar(raw):
+              return {datetime.fromtimestamp(int(k), timezone.utc).date().isoformat(): v for k, v in (raw or {}).items()}
+
+          def get_leetcode():
+              data = None
+              try:
+                  raw = http("https://leetcode.com/graphql",
+                             json.dumps({"query": LC_QUERY, "variables": {"u": LC_USER}}).encode(),
+                             {"Content-Type": "application/json", "Referer": "https://leetcode.com/"})
+                  d = json.loads(raw)["data"]
+                  m = d["matchedUser"]
+                  ac = {x["difficulty"]: x["count"] for x in m["submitStatsGlobal"]["acSubmissionNum"]}
+                  tot = {x["difficulty"]: x["count"] for x in d["allQuestionsCount"]}
+                  data = {"total": ac["All"], "easy": ac["Easy"], "medium": ac["Medium"], "hard": ac["Hard"],
+                          "rank": m["profile"]["ranking"], "of": [tot.get("Easy"), tot.get("Medium"), tot.get("Hard")],
+                          "cal": lc_calendar(json.loads(m["submissionCalendar"] or "{}"))}
+              except Exception as e:
+                  print("LeetCode GraphQL failed:", e)
+              if data is None:
+                  try:
+                      d = json.loads(http(f"https://leetcode-stats-api.herokuapp.com/{LC_USER}"))
+                      if d.get("status") != "success":
+                          raise RuntimeError(d.get("message"))
+                      data = {"total": d["totalSolved"], "easy": d["easySolved"], "medium": d["mediumSolved"],
+                              "hard": d["hardSolved"], "rank": d.get("ranking"),
+                              "of": [d.get("totalEasy"), d.get("totalMedium"), d.get("totalHard")],
+                              "cal": lc_calendar(d.get("submissionCalendar"))}
+                  except Exception as e:
+                      print("LeetCode fallback failed:", e)
+              if data is None:
+                  cached = load("leetcode.json")
+                  if cached:
+                      cached["stale"] = True
+                      return cached
+                  return {"total": 1169, "easy": None, "medium": None, "hard": 208, "rank": None,
+                          "of": [None, None, None], "cal": {}, "stale": True}
+              cutoff = (date.today() - timedelta(days=400)).isoformat()
+              data["cal"] = {k: v for k, v in data["cal"].items() if k >= cutoff}
+              save("leetcode.json", data)
+              return data
+
+          def streaks(days):
+              counts = [x["c"] for x in days]
+              best = run = 0
+              for c in counts:
+                  run = run + 1 if c else 0
+                  best = max(best, run)
+              cur, i = 0, len(counts) - 1
+              if i >= 0 and counts[i] == 0:
+                  i -= 1
+              while i >= 0 and counts[i]:
+                  cur += 1
+                  i -= 1
+              return cur, best
+
+          # ---------------------------------------------------------------- svg core
+          def common_defs():
+              dark = MODE == "dark"
+              return (
+                  '<linearGradient id="shine" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>'
+                  f'<linearGradient id="sheen" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity="{0.10 if dark else 0.65}"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>'
+                  f'<pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse"><path d="M26 0H0V26" fill="none" stroke="{P["grid"]}" stroke-opacity="{P["gridop"]}"/></pattern>'
+                  '<filter id="blur" x="-30%" y="-30%" width="160%" height="170%"><feGaussianBlur stdDeviation="9"/></filter>'
+                  '<filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>'
               )
 
-              user = json.loads(result)["data"]["user"]
-              contributions = user["contributionsCollection"]
+          class Svg:
+              def __init__(self, w, h, label):
+                  self.w, self.h, self.label = w, h, label
+                  self.defs, self.parts, self.cache, self.n = [], [], {}, 0
 
-              panel(
-                  "stats-3d",
-                  "GITHUB STATISTICS",
-                  "Live GitHub Data / Last 12 Months",
-                  [
-                      ("Public Repositories", str(user["repositories"]["totalCount"])),
-                      ("Contributions", str(contributions["contributionCalendar"]["totalContributions"])),
-                      ("Commit Contributions", str(contributions["totalCommitContributions"])),
-                      ("Pull Requests", str(contributions["totalPullRequestContributions"])),
-                      ("Issue Contributions", str(contributions["totalIssueContributions"])),
-                      ("Followers", str(user["followers"]["totalCount"]))
-                  ],
-                  BLUE
-              )
+              def uid(self, p="a"):
+                  self.n += 1
+                  return f"{p}{self.n}"
 
-          except Exception as error:
-              print(error)
+              def grad(self, stops, x1=0, y1=0, x2=0, y2=1):
+                  key = (tuple(tuple(st) for st in stops), x1, y1, x2, y2)
+                  if key not in self.cache:
+                      i = self.uid("g")
+                      body = "".join(f'<stop offset="{st[0]}" stop-color="{st[1]}" stop-opacity="{st[2] if len(st) > 2 else 1}"/>' for st in stops)
+                      self.defs.append(f'<linearGradient id="{i}" x1="{x1}" y1="{y1}" x2="{x2}" y2="{y2}">{body}</linearGradient>')
+                      self.cache[key] = f"url(#{i})"
+                  return self.cache[key]
 
-              if not (folder / "stats-3d.svg").exists():
-                  panel(
-                      "stats-3d",
-                      "GITHUB STATISTICS",
-                      "Statistics temporarily unavailable",
-                      [("GitHub", "Visit the GitHub profile to view current activity.")],
-                      BLUE
-                  )
+              def add(self, *xs):
+                  self.parts.extend(xs)
 
-          svg = background(960, 120, PURPLE)
-          svg += text(38, 56, "CODE. BUILD. LEARN. REPEAT.", 29, CYAN, 700)
-          svg += text(38, 85, "Building practical software solutions.", 19, "#94A3B8")
-          svg += cube(850, 43, 25, PURPLE)
-          save("footer-3d", svg)
+              def render(self):
+                  lab = escape(self.label)
+                  return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{self.w}" height="{self.h}" viewBox="0 0 {self.w} {self.h}" role="img" aria-label="{lab}">'
+                          f'<title>{lab}</title><defs>{common_defs()}{"".join(self.defs)}</defs>{"".join(self.parts)}</svg>')
 
+          def tx(x, y, v, size=16, fill=None, w=400, anchor="start", mono=False, ls=0, extra=""):
+              ls_attr = f' letter-spacing="{ls}"' if ls else ""
+              return (f'<text x="{N(x)}" y="{N(y)}" font-size="{N(size)}" font-weight="{w}" fill="{fill or P["text"]}" '
+                      f'text-anchor="{anchor}" font-family="{MONO if mono else FONT}"{ls_attr}{extra}>{escape(str(v))}</text>')
+
+          def floaty(inner, amp=4, dur=4.0, delay=0.0):
+              return (f'<g><animateTransform attributeName="transform" type="translate" values="0 0;0 -{amp};0 0" '
+                      f'keyTimes="0;.5;1" calcMode="spline" keySplines=".45 0 .55 1;.45 0 .55 1" '
+                      f'dur="{dur:.1f}s" begin="-{abs(delay):.1f}s" repeatCount="indefinite"/>{inner}</g>')
+
+          def box(cx, cy, w, d, h, color, op=1):
+              k = .866
+              tx0, ty0 = cx - (w - d) * k / 2, cy - (w + d) / 4
+              T = (tx0, ty0)
+              R = (tx0 + w * k, ty0 + w / 2)
+              L = (tx0 - d * k, ty0 + d / 2)
+              B = (R[0] - d * k, R[1] + d / 2)
+              up = lambda p: (p[0], p[1] - h)
+              pts = lambda *ps: " ".join(f"{p[0]:.1f},{p[1]:.1f}" for p in ps)
+              top = pts(up(T), up(R), up(B), up(L))
+              return (f'<g opacity="{op}"><polygon points="{pts(L, B, up(B), up(L))}" fill="{darken(color, .28)}"/>'
+                      f'<polygon points="{pts(B, R, up(R), up(B))}" fill="{darken(color, .5)}"/>'
+                      f'<polygon points="{top}" fill="{lighten(color, .16)}" stroke="{lighten(color, .55)}" stroke-opacity=".7"/>'
+                      f'<polygon points="{top}" fill="url(#shine)" opacity=".3"/></g>')
+
+          def slab(s, x, y, w, h, acc="cyan", r=26, depth=10):
+              a = A(acc)
+              face = s.grad([(0, P["bg2"]), (.55, P["bg1"]), (1, P["bg0"])], 0, 0, 1, 1)
+              rim = s.grad([(0, a), (.5, P["edge"]), (1, a)], 0, 0, 1, 1)
+              cid = s.uid("c")
+              s.defs.append(f'<clipPath id="{cid}"><rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{r}"/></clipPath>')
+              gloss = .10 if MODE == "dark" else .55
+              s.add(f'<rect x="{x+12}" y="{y+depth+16}" width="{w-24}" height="{h}" rx="{r}" fill="{P["shadow"]}" opacity="{P["shadowop"]}" filter="url(#blur)"/>',
+                    f'<rect x="{x}" y="{y+depth}" width="{w}" height="{h}" rx="{r}" fill="{P["side"]}"/>',
+                    f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{r}" fill="{face}"/>',
+                    f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{r}" fill="url(#grid)"/>',
+                    f'<g clip-path="url(#{cid})"><rect x="{x}" y="{y}" width="{w}" height="{N(h*.45)}" fill="url(#shine)" opacity="{gloss}"/>'
+                    f'<rect x="-220" y="{y}" width="150" height="{h}" fill="url(#sheen)" transform="skewX(-18)">'
+                    f'<animate attributeName="x" from="-220" to="{w+220}" dur="9s" repeatCount="indefinite"/></rect></g>',
+                    f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{r}" fill="none" stroke="{rim}" stroke-width="1.6"/>',
+                    f'<rect x="{x+26}" y="{y-1}" width="86" height="4" rx="2" fill="{a}"/>')
+
+          def head(s, x, y, kicker, title, sub=None, acc="cyan", size=30):
+              s.add(tx(x, y, kicker, 12, A(acc), 700, mono=True, ls=3),
+                    tx(x, y + size + 8, title, size, P["text"], 800))
+              if sub:
+                  s.add(tx(x, y + size + 32, sub, 14, P["sub"]))
+
+          def cw(label, size=13):
+              return int(len(label) * size * .6 + 26)
+
+          def chip(s, x, y, label, acc="cyan", size=13, h=30):
+              w, a = cw(label, size), A(acc)
+              s.add(f'<rect x="{N(x)}" y="{N(y+4)}" width="{w}" height="{h}" rx="{N(h/2)}" fill="{a}" opacity=".5"/>',
+                    f'<rect x="{N(x)}" y="{N(y)}" width="{w}" height="{h}" rx="{N(h/2)}" fill="{P["panel"]}" stroke="{a}" stroke-width="1.4"/>',
+                    f'<rect x="{N(x+6)}" y="{N(y+2)}" width="{w-12}" height="{N(h/2-2)}" rx="{N(h/4)}" fill="#fff" opacity="{P["hi"]*.3:.2f}"/>',
+                    tx(x + w / 2, y + h / 2 + size * .35, label, size, P["text"], 600, "middle"))
+              return w
+
+          def flow(s, x, y, labels, accs, maxx, size=13, gap=10, rowh=40):
+              cx, cy = x, y
+              for i, lab in enumerate(labels):
+                  w = cw(lab, size)
+                  if cx + w > maxx:
+                      cx, cy = x, cy + rowh
+                  chip(s, cx, cy, lab, accs[i % len(accs)], size)
+                  cx += w + gap
+              return cy
+
+          def tile(s, key, x, y, size=62, label=None, ls=13):
+              hexc, _, mono, name = BRAND[key]
+              base = hexc if lum(hexc) > .12 else lighten(hexc, .38)
+              ink = "#0B1020" if lum(base) > .6 else "#FFFFFF"
+              r, dep = size * .26, size * .1
+              face = s.grad([(0, lighten(base, .3)), (1, darken(base, .1))])
+              g = [f'<rect x="{N(x)}" y="{N(y+dep)}" width="{size}" height="{size}" rx="{N(r)}" fill="{darken(base, .5)}"/>',
+                   f'<rect x="{N(x)}" y="{N(y)}" width="{size}" height="{size}" rx="{N(r)}" fill="{face}"/>',
+                   f'<path d="M{N(x+r)},{N(y+1)} H{N(x+size-r)} Q{N(x+size-1)},{N(y+1)} {N(x+size-1)},{N(y+r)} V{N(y+size*.4)} Q{N(x+size/2)},{N(y+size*.2)} {N(x+1)},{N(y+size*.4)} V{N(y+r)} Q{N(x+1)},{N(y+1)} {N(x+r)},{N(y+1)}Z" fill="#fff" opacity=".24"/>']
+              d = icon(key)
+              if d:
+                  k = size * .52 / 24
+                  off = (size - 24 * k) / 2
+                  g.append(f'<g transform="translate({N(x+off)},{N(y+off)}) scale({k:.3f})"><path d="{d}" fill="{ink}"/></g>')
+              else:
+                  g.append(tx(x + size / 2, y + size * .6, mono, size * .3, ink, 800, "middle"))
+              if label != "":
+                  g.append(tx(x + size / 2, y + size + dep + ls + 5, label or name, ls, P["sub"], 600, "middle"))
+              return "".join(g)
+
+          def glyph(key, cx, cy, size, color):
+              d = icon(key)
+              if not d:
+                  return tx(cx, cy + size * .18, BRAND[key][2], size * .5, color, 800, "middle")
+              return f'<g transform="translate({N(cx-size/2)},{N(cy-size/2)}) scale({size/24:.3f})"><path d="{d}" fill="{color}"/></g>'
+
+          def hexpts(cx, cy, r):
+              return " ".join(f"{cx + r*math.cos(math.radians(60*k-90)):.1f},{cy + r*math.sin(math.radians(60*k-90)):.1f}" for k in range(6))
+
+          def hexa(s, cx, cy, r, color, depth=9):
+              face = s.grad([(0, mix(P["panel"], color, .35)), (1, mix(P["panel"], color, .06))])
+              side = darken(color, .55) if MODE == "dark" else mix(color, "#312E81", .35)
+              return (f'<polygon points="{hexpts(cx, cy+depth, r)}" fill="{side}"/>'
+                      f'<polygon points="{hexpts(cx, cy, r)}" fill="{face}" stroke="{color}" stroke-width="1.8"/>'
+                      f'<polygon points="{hexpts(cx, cy, r*.84)}" fill="none" stroke="{lighten(color, .4)}" stroke-opacity=".28"/>'
+                      f'<polygon points="{hexpts(cx, cy, r)}" fill="url(#shine)" opacity=".2"/>')
+
+          def window(s, x, y, w, h, title, acc):
+              a = A(acc)
+              s.add(f'<rect x="{x}" y="{y+8}" width="{w}" height="{h}" rx="14" fill="{P["side"]}"/>',
+                    f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="14" fill="{P["panel"]}" stroke="{a}" stroke-opacity=".7" stroke-width="1.4"/>',
+                    f'<path d="M{x},{y+14} Q{x},{y} {x+14},{y} H{x+w-14} Q{x+w},{y} {x+w},{y+14} V{y+30} H{x} Z" fill="{mix(P["panel"], a, .18)}"/>')
+              for k, c in enumerate(("#F87171", "#FBBF24", "#34D399")):
+                  s.add(f'<circle cx="{x+18+k*16}" cy="{y+15}" r="4.5" fill="{c}"/>')
+              s.add(tx(x + w / 2, y + 19, title, 11, P["sub"], 600, "middle", True))
+
+          def cylinder(s, cx, top, rx, ry, h, color):
+              side = s.grad([(0, darken(color, .45)), (.35, lighten(color, .05)), (1, darken(color, .55))], 0, 0, 1, 0)
+              return (f'<path d="M{N(cx-rx)},{N(top)} V{N(top+h)} A{rx},{ry} 0 0 0 {N(cx+rx)},{N(top+h)} V{N(top)} Z" fill="{side}"/>'
+                      f'<ellipse cx="{N(cx)}" cy="{N(top)}" rx="{rx}" ry="{ry}" fill="{lighten(color, .22)}" stroke="{lighten(color, .55)}" stroke-opacity=".6"/>'
+                      f'<ellipse cx="{N(cx)}" cy="{N(top)}" rx="{rx}" ry="{ry}" fill="url(#shine)" opacity=".28"/>')
+
+          def edge_path(p, q):
+              (x1, y1), (x2, y2) = p, q
+              if abs(x1 - x2) < 5:
+                  return f"M{N(x1)},{N(y1)} L{N(x2)},{N(y2)}"
+              mx = (x1 + x2) / 2
+              return f"M{N(x1)},{N(y1)} C{N(mx)},{N(y1)} {N(mx)},{N(y2)} {N(x2)},{N(y2)}"
+
+          def flow_edges(s, edges, pos, color, op=.28, anim=True):
+              for a, b in edges:
+                  d = edge_path(pos[a], pos[b])
+                  s.add(f'<path d="{d}" fill="none" stroke="{color}" stroke-opacity="{op}" stroke-width="1.6"/>')
+                  if anim:
+                      s.add(f'<path d="{d}" fill="none" stroke="{lighten(color, .3)}" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="2 16">'
+                            f'<animate attributeName="stroke-dashoffset" from="36" to="0" dur="1.8s" repeatCount="indefinite"/></path>')
+
+          def heatmap(s, x, y, counts, acc, pitch=16, cell=12):
+              today = datetime.now(timezone.utc).date()
+              first = today - timedelta(days=(today.weekday() + 1) % 7) - timedelta(weeks=52)
+              vals = [v for v in counts.values() if v]
+              mx = max(vals) if vals else 1
+              ramp = [P["empty"]] + [mix(P["empty"], A(acc), t) for t in (.4, .62, .82, 1)]
+              for c in range(53):
+                  g = []
+                  for r in range(7):
+                      d = first + timedelta(days=c * 7 + r)
+                      if d > today:
+                          continue
+                      v = counts.get(d.isoformat(), 0)
+                      q = v / mx
+                      lvl = 0 if not v else 1 if q <= .25 else 2 if q <= .5 else 3 if q <= .75 else 4
+                      col = ramp[lvl]
+                      px, py = x + c * pitch, y + r * pitch
+                      if lvl:
+                          g.append(f'<rect x="{px}" y="{N(py+2.5)}" width="{cell}" height="{cell}" rx="3" fill="{darken(col, .45)}"/>')
+                      g.append(f'<rect x="{px}" y="{py}" width="{cell}" height="{cell}" rx="3" fill="{col}"/>')
+                  s.add("<g>" + "".join(g) + "</g>")
+              return ramp
+
+          def prism(X, Y, hw, hh, h, col):
+              top = f"{N(X)},{N(Y-h-hh)} {N(X+hw)},{N(Y-h)} {N(X)},{N(Y-h+hh)} {N(X-hw)},{N(Y-h)}"
+              left = f"{N(X-hw)},{N(Y-h)} {N(X)},{N(Y-h+hh)} {N(X)},{N(Y+hh)} {N(X-hw)},{N(Y)}"
+              right = f"{N(X)},{N(Y-h+hh)} {N(X+hw)},{N(Y-h)} {N(X+hw)},{N(Y)} {N(X)},{N(Y+hh)}"
+              return (f'<polygon points="{left}" fill="{darken(col, .3)}"/><polygon points="{right}" fill="{darken(col, .5)}"/>'
+                      f'<polygon points="{top}" fill="{lighten(col, .15)}"/>')
+
+          def qr(x, y, size, col, bg, n=9, seed=11):
+              c = size / n
+              out, r = [], seed
+              for i in range(n):
+                  for j in range(n):
+                      if (i < 3 and j < 3) or (i < 3 and j >= n - 3) or (i >= n - 3 and j < 3):
+                          continue
+                      r = (r * 1103515245 + 12345) & 0x7FFFFFFF
+                      if (r >> 16) & 1:
+                          out.append(f'<rect x="{N(x+j*c)}" y="{N(y+i*c)}" width="{N(c)}" height="{N(c)}" fill="{col}"/>')
+              for fi, fj in ((0, 0), (0, n - 3), (n - 3, 0)):
+                  fx, fy = x + fj * c, y + fi * c
+                  out.append(f'<rect x="{N(fx)}" y="{N(fy)}" width="{N(3*c)}" height="{N(3*c)}" fill="{col}"/>'
+                             f'<rect x="{N(fx+c*.7)}" y="{N(fy+c*.7)}" width="{N(1.6*c)}" height="{N(1.6*c)}" fill="{bg}"/>'
+                             f'<rect x="{N(fx+c*1.1)}" y="{N(fy+c*1.1)}" width="{N(.8*c)}" height="{N(.8*c)}" fill="{col}"/>')
+              return "".join(out)
+
+          # ---------------------------------------------------------------- builders
+          def b_header():
+              s = Svg(960, 410, "Harsh Sinha - Java Backend and Full Stack Developer")
+              slab(s, 6, 6, 948, 372, "cyan", r=32, depth=12)
+              cid = s.uid("c")
+              s.defs.append(f'<clipPath id="{cid}"><rect x="520" y="10" width="430" height="364"/></clipPath>')
+              ox, oy, p = 735, 300, 38
+              d = []
+              iso = lambda i, j: (ox + (i - j) * p * .866, oy - 170 + (i + j) * p * .5)
+              for t in range(-6, 7):
+                  a, b, c, e = iso(t, -6), iso(t, 6), iso(-6, t), iso(6, t)
+                  d.append(f"M{N(a[0])},{N(a[1])}L{N(b[0])},{N(b[1])}M{N(c[0])},{N(c[1])}L{N(e[0])},{N(e[1])}")
+              s.add(f'<g clip-path="url(#{cid})"><path d="{"".join(d)}" fill="none" stroke="{A("cyan")}" stroke-opacity=".2"/>')
+              for i, (bx, by, w, h, acc) in enumerate([(690, 250, 76, 64, "cyan"), (800, 170, 58, 96, "violet"),
+                                                       (860, 285, 46, 40, "green"), (620, 150, 40, 34, "amber")]):
+                  s.add(floaty(box(bx, by, w, w, h, A(acc)), 6, 4.5, i * 1.1))
+              s.add("</g>")
+              s.add(tx(44, 66, "JAVA BACKEND & FULL STACK DEVELOPER", 13, A("cyan"), 700, mono=True, ls=3))
+              s.add(tx(44, 150, "HARSH SINHA", 66, P["text"], 800))
+              s.add(tx(44, 192, "Computer Science Engineering (AI & ML) / 2026", 17, P["sub"]))
+              tags = ["Spring Boot and REST APIs", "Relational databases", "Full-stack development",
+                      "AI and machine learning", "Data structures and algorithms"]
+              n = len(tags)
+              for i, t in enumerate(tags):
+                  a, b, e = i / n, (i + 1) / n, .015
+                  kt = f"0;{a:.3f};{a+e:.3f};{max(b-e, a+e):.3f};{b:.3f};1"
+                  anim = f'<animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="{kt}" dur="{3*n}s" repeatCount="indefinite"/>'
+                  s.add(tx(44, 248, "> " + t, 20, A("violet"), 600, mono=True, extra=' opacity="0"').replace("</text>", anim + "</text>"))
+              flow(s, 44, 288, ["Java", "Spring Boot", "MySQL", "REST APIs"], ["cyan", "violet", "green", "amber"], 500)
+              return s.render()
+
+          def b_button(key, sub):
+              name = BRAND[key][3]
+              s = Svg(230, 88, name)
+              base = BRAND[key][0]
+              base = base if lum(base) > .12 else lighten(base, .38)
+              ink = "#0B1020" if lum(base) > .6 else "#FFFFFF"
+              face = s.grad([(0, lighten(base, .28)), (1, darken(base, .12))])
+              cid = s.uid("c")
+              s.defs.append(f'<clipPath id="{cid}"><rect x="8" y="6" width="214" height="62" rx="20"/></clipPath>')
+              s.add(f'<rect x="20" y="22" width="190" height="62" rx="20" fill="{P["shadow"]}" opacity="{P["shadowop"]}" filter="url(#blur)"/>',
+                    f'<rect x="8" y="14" width="214" height="62" rx="20" fill="{darken(base, .5)}"/>',
+                    f'<rect x="8" y="6" width="214" height="62" rx="20" fill="{face}"/>',
+                    f'<g clip-path="url(#{cid})"><rect x="8" y="6" width="214" height="30" fill="url(#shine)" opacity=".45"/>'
+                    f'<rect x="-120" y="6" width="70" height="62" fill="url(#sheen)" transform="skewX(-18)">'
+                    f'<animate attributeName="x" from="-120" to="260" dur="5s" repeatCount="indefinite"/></rect></g>',
+                    f'<rect x="8" y="6" width="214" height="62" rx="20" fill="none" stroke="{lighten(base, .55)}" stroke-opacity=".7"/>',
+                    glyph(key, 44, 37, 30, ink), tx(72, 35, name, 16, ink, 800),
+                    tx(72, 54, sub, 11, ink, 600, extra=' opacity=".85"'))
+              return s.render()
+
+          def b_link(label, acc, gkey):
+              s = Svg(200, 64, label)
+              base = ACC[acc][1]
+              face = s.grad([(0, lighten(base, .22)), (1, darken(base, .1))])
+              s.add(f'<rect x="8" y="14" width="184" height="42" rx="21" fill="{darken(base, .5)}"/>',
+                    f'<rect x="8" y="8" width="184" height="42" rx="21" fill="{face}"/>',
+                    '<rect x="14" y="10" width="172" height="18" rx="9" fill="#fff" opacity=".22"/>',
+                    f'<rect x="8" y="8" width="184" height="42" rx="21" fill="none" stroke="{lighten(base, .5)}" stroke-opacity=".7"/>',
+                    glyph(gkey, 36, 29, 20, "#FFFFFF"), tx(56, 34, label, 13, "#FFFFFF", 800, ls=1))
+              return s.render()
+
+          def b_about():
+              s = Svg(960, 340, "About Harsh Sinha")
+              slab(s, 6, 6, 948, 306, "violet", r=32, depth=12)
+              head(s, 44, 52, "ABOUT ME", "Java backend and full-stack developer", None, "violet", 26)
+              para = ("Computer Science Engineering graduate (AI & ML), 2026. I build Java and Spring Boot backends, "
+                      "design relational databases and ship full-stack products, with hands-on machine learning work alongside.")
+              for i, line in enumerate(textwrap.wrap(para, 46)):
+                  s.add(tx(44, 134 + i * 24, line, 15, P["sub"]))
+              chip(s, 44, 262, "CSE (AI & ML) / 2026", "violet")
+              nodes = [("Java", "Backend", "cyan"), ("Full", "Stack", "violet"), ("REST", "APIs", "green"),
+                       ("Relational", "Databases", "amber"), ("AI &", "ML", "pink"), ("Problem", "Solving", "blue")]
+              pts = [(590, 150), (678, 150), (766, 150), (634, 232), (722, 232), (810, 232)]
+              for i, ((l1, l2, acc), (x, y)) in enumerate(zip(nodes, pts)):
+                  s.add(floaty(hexa(s, x, y, 46, A(acc)) + tx(x, y - 2, l1, 12, P["text"], 800, "middle")
+                               + tx(x, y + 14, l2, 11, P["sub"], 600, "middle"), 4, 4 + i * .3, i * .7))
+              return s.render()
+
+          def b_lang():
+              s = Svg(960, 300, "Programming Languages")
+              slab(s, 6, 6, 948, 266, "amber", r=32, depth=12)
+              head(s, 44, 46, "01 / LANGUAGES", "Programming Languages", None, "amber", 26)
+              for i, k in enumerate(["java", "python", "js", "c", "sql"]):
+                  x = 74 + i * 172
+                  s.add(f'<ellipse cx="{x+42}" cy="222" rx="54" ry="11" fill="{P["shadow"]}" opacity="{P["shadowop"]*.7:.2f}" filter="url(#blur)"/>')
+                  s.add(floaty(tile(s, k, x, 112, 84, None, 14), 7, 3.6 + i * .3, i * .6))
+              return s.render()
+
+          def b_backend():
+              s = Svg(960, 430, "Backend Development")
+              slab(s, 6, 6, 948, 396, "green", r=32, depth=12)
+              head(s, 44, 46, "02 / BACKEND", "Backend Development", "APIs, security and persistence on the JVM", "green", 26)
+              layers = [("JDBC", "blue"), ("Spring Data JPA", "teal"), ("Spring Boot", "green"),
+                        ("Spring Security", "amber"), ("REST APIs", "cyan")]
+              for i, (lab, acc) in enumerate(layers):
+                  cy = 340 - i * 40
+                  s.add(box(660, cy, 120, 120, 24, A(acc)))
+                  s.add(f'<path d="M772,{cy-12} H788" stroke="{A(acc)}" stroke-opacity=".7" stroke-dasharray="3 4"/>')
+                  chip(s, 792, cy - 27, lab, acc)
+              for i, (k, lab) in enumerate([("flask", "Flask"), ("fastapi", "FastAPI · basics"), ("node", "Node.js · basics")]):
+                  s.add(floaty(tile(s, k, 52 + i * 150, 190, 66, lab, 12), 5, 4 + i * .4, i * .9))
+              s.add(tx(44, 336, "Layered Spring architecture from REST controllers down to JDBC.", 14, P["sub"]))
+              return s.render()
+
+          def b_frontend():
+              s = Svg(960, 340, "Frontend Development")
+              slab(s, 6, 6, 948, 306, "blue", r=32, depth=12)
+              head(s, 44, 46, "03 / FRONTEND", "Frontend Development", "Responsive interfaces and data dashboards", "blue", 26)
+              for i, (k, lab) in enumerate([("html", "HTML5"), ("css", "CSS3"), ("react", "React · basics"), ("chartjs", "Chart.js")]):
+                  s.add(floaty(tile(s, k, 44 + i * 118, 170, 66, lab, 12), 5, 4 + i * .3, i * .7))
+              wx, wy = 540, 44
+              window(s, wx, wy, 380, 230, "dashboard.html", "blue")
+              for i in range(3):
+                  s.add(f'<rect x="{wx+24+i*70}" y="{wy+44}" width="58" height="14" rx="7" fill="{A("blue")}" opacity="{.8 if i == 0 else .25}"/>')
+              base = wy + 205
+              for i, v in enumerate([.55, .8, .45, .9, .65, .75]):
+                  bh, dur = 100 * v, f"{4 + i * .4:.1f}s"
+                  x = wx + 30 + i * 54
+                  s.add(f'<rect x="{x}" y="{N(base-bh)}" width="34" height="{N(bh)}" rx="5" fill="{A("blue")}" opacity=".85">'
+                        f'<animate attributeName="height" values="{N(bh*.4)};{N(bh)};{N(bh*.4)}" dur="{dur}" repeatCount="indefinite"/>'
+                        f'<animate attributeName="y" values="{N(base-bh*.4)};{N(base-bh)};{N(base-bh*.4)}" dur="{dur}" repeatCount="indefinite"/></rect>')
+              s.add(f'<path d="M{wx+20},{base} H{wx+360}" stroke="{P["edge"]}"/>')
+              return s.render()
+
+          def b_desktop():
+              s = Svg(960, 270, "Desktop Application Development")
+              slab(s, 6, 6, 948, 236, "orange", r=32, depth=12)
+              head(s, 44, 46, "04 / DESKTOP", "Desktop Applications", "Native Java GUI clients", "orange", 26)
+              s.add(floaty(tile(s, "swing", 44, 134, 66, "Java Swing", 12), 5, 4, 0))
+              window(s, 520, 38, 400, 170, "SwingApp.java", "orange")
+              for i in range(3):
+                  y = 86 + i * 30
+                  s.add(f'<rect x="548" y="{y}" width="70" height="12" rx="6" fill="{P["sub"]}" opacity=".35"/>',
+                        f'<rect x="640" y="{y-6}" width="250" height="24" rx="6" fill="{P["bg1"]}" stroke="{A("orange")}" stroke-opacity=".5"/>')
+              s.add(f'<rect x="640" y="174" width="90" height="26" rx="8" fill="{A("orange")}"/>')
+              return s.render()
+
+          def b_db():
+              s = Svg(960, 370, "Databases")
+              slab(s, 6, 6, 948, 336, "violet", r=32, depth=12)
+              head(s, 44, 46, "05 / DATABASES", "Databases", "Relational design and query performance", "violet", 26)
+              flow(s, 44, 170, ["Database Design", "Composite Indexing", "SQL Query Optimization"], ["violet", "blue", "pink"], 400, 13, 10, 42)
+              col = A("violet")
+              nodes = {"r": (470, 118), "a": (420, 186), "b": (520, 186), "l1": (395, 254), "l2": (445, 254), "l3": (495, 254), "l4": (545, 254)}
+              for u, v in [("r", "a"), ("r", "b"), ("a", "l1"), ("a", "l2"), ("b", "l3"), ("b", "l4")]:
+                  s.add(f'<path d="M{nodes[u][0]},{nodes[u][1]+11} L{nodes[v][0]},{nodes[v][1]-11}" stroke="{col}" stroke-opacity=".5"/>')
+              for key, (x, y) in nodes.items():
+                  s.add(f'<rect x="{x-22}" y="{y-11}" width="44" height="22" rx="6" fill="{P["panel"]}" stroke="{col}" stroke-width="1.4"/>')
+              s.add(f'<circle r="4.5" fill="{lighten(col, .3)}" filter="url(#glow)"><animateMotion dur="3s" repeatCount="indefinite" path="M470,118 L420,186 L445,254 L445,254 L420,186 L470,118"/></circle>')
+              s.add(tx(470, 292, "B-TREE INDEX", 10, P["sub"], 700, "middle", True, 2))
+              for cx, k, acc, lab in [(660, "mysql", "blue", "MySQL"), (830, "postgres", "violet", "PostgreSQL")]:
+                  c = A(acc)
+                  body = cylinder(s, cx, 120, 62, 18, 140, c)
+                  for yy in (165, 210):
+                      body += f'<path d="M{cx-62},{yy} A62,18 0 0 0 {cx+62},{yy}" fill="none" stroke="#fff" stroke-opacity=".22"/>'
+                  s.add(floaty(body + glyph(k, cx, 205, 46, "#FFFFFF"), 5, 4.5, 0 if k == "mysql" else 1.4))
+                  s.add(tx(cx, 304, lab, 13, P["sub"], 600, "middle"))
+              return s.render()
+
+          def neural(s, xs, counts, cy, gap, acc, r=9):
+              col = A(acc)
+              pos = [[(x, cy + (k - (n - 1) / 2) * gap) for k in range(n)] for x, n in zip(xs, counts)]
+              i = 0
+              for li in range(len(xs) - 1):
+                  for p in pos[li]:
+                      for q in pos[li + 1]:
+                          ln = f'x1="{N(p[0])}" y1="{N(p[1])}" x2="{N(q[0])}" y2="{N(q[1])}"'
+                          s.add(f'<line {ln} stroke="{col}" stroke-opacity=".16"/>')
+                          if i % 3 == 0:
+                              s.add(f'<line {ln} stroke="{lighten(col, .3)}" stroke-width="2" stroke-linecap="round" stroke-dasharray="2 14">'
+                                    f'<animate attributeName="stroke-dashoffset" from="32" to="0" dur="{1.4 + (i % 5) * .25:.2f}s" repeatCount="indefinite"/></line>')
+                          i += 1
+              core = s.grad([(0, lighten(col, .4)), (1, col)])
+              for li, layer in enumerate(pos):
+                  for k, (x, y) in enumerate(layer):
+                      s.add(f'<circle cx="{N(x)}" cy="{N(y)}" r="{r+4}" fill="{col}" opacity=".12"/>',
+                            f'<circle cx="{N(x)}" cy="{N(y)}" r="{r}" fill="{P["panel"]}" stroke="{col}" stroke-width="1.8"/>',
+                            f'<circle cx="{N(x)}" cy="{N(y)}" r="{r*.45:.1f}" fill="{core}"><animate attributeName="r" values="{r*.3:.1f};{r*.6:.1f};{r*.3:.1f}" dur="{2 + ((li + k) % 4) * .4:.1f}s" repeatCount="indefinite"/></circle>')
+              return pos
+
+          def b_ai():
+              s = Svg(960, 450, "Artificial Intelligence and Machine Learning")
+              slab(s, 6, 6, 948, 416, "pink", r=32, depth=12)
+              head(s, 44, 46, "06 / AI & ML", "AI & Machine Learning", "Classical ML, model serving and generative AI APIs", "pink", 26)
+              for i, k in enumerate(["numpy", "pandas", "sklearn", "claude", "gemini"]):
+                  s.add(floaty(tile(s, k, 44 + i * 90, 150, 56, None, 11), 4, 4 + i * .3, i * .5))
+              flow(s, 44, 262, ["SVC", "Random Forest", "Model Serialization", "Model Evaluation", "Generative AI", "Prompt Engineering"],
+                   ["pink", "violet", "blue", "cyan", "amber", "green"], 500, 12, 10, 42)
+              xs = [590, 700, 810, 900]
+              neural(s, xs, [3, 5, 5, 2], 240, 58, "pink")
+              for x, lab in zip(xs, ["INPUT", "HIDDEN", "HIDDEN", "OUTPUT"]):
+                  s.add(tx(x, 96, lab, 10, P["sub"], 700, "middle", True, 1))
+              return s.render()
+
+          def b_tools():
+              s = Svg(960, 400, "Developer Tools and Cloud")
+              slab(s, 6, 6, 948, 366, "teal", r=32, depth=12)
+              head(s, 44, 46, "07 / TOOLS & CLOUD", "Developer Tools & Cloud", None, "teal", 26)
+              tools = [("git", "Git", "orange"), ("github", "GitHub", "violet"), ("maven", "Maven", "red"),
+                       ("postman", "Postman", "amber"), ("junit", "JUnit", "green"), ("linux", "Linux", "blue")]
+              pts = [(96, 160), (184, 160), (272, 160), (140, 276), (228, 276), (316, 276)]
+              for i, ((k, name, acc), (x, y)) in enumerate(zip(tools, pts)):
+                  s.add(floaty(hexa(s, x, y, 40, A(acc)) + glyph(k, x, y, 32, A(acc)) + tx(x, y + 64, name, 12, P["sub"], 600, "middle"),
+                               4, 4 + i * .3, i * .5))
+              shapes = ('<circle cx="620" cy="225" r="50"/><circle cx="700" cy="190" r="66"/><circle cx="800" cy="215" r="56"/>'
+                        '<circle cx="868" cy="250" r="38"/><rect x="600" y="225" width="268" height="80" rx="40"/>')
+              cloud = (f'<g fill="{P["panel"]}" stroke="{A("teal")}" stroke-width="5" stroke-linejoin="round">{shapes}</g>'
+                       f'<g fill="{P["panel"]}">{shapes}</g>')
+              cloud += tile(s, "render", 650, 185, 62, None, 12) + tile(s, "oracle", 770, 185, 62, None, 12)
+              s.add(floaty(cloud, 6, 5, 0))
+              s.add(tx(745, 346, "Render deployment / OCI fundamentals", 11, P["sub"], 600, "middle", True))
+              return s.render()
+
+          def b_core():
+              s = Svg(960, 430, "Core Computer Science")
+              slab(s, 6, 6, 948, 396, "cyan", r=32, depth=12)
+              head(s, 44, 46, "08 / FUNDAMENTALS", "Core Computer Science", None, "cyan", 26)
+              C = (590, 215)
+              ring = [("Object-Oriented", "Programming", "violet"), ("Database", "Management", "blue"),
+                      ("Operating", "Systems", "green"), ("Computer", "Networks", "amber"),
+                      ("Software Dev", "Life Cycle", "pink"), ("System Design", "HLD & LLD", "orange")]
+              pos = {"c": C}
+              for k in range(6):
+                  ang = math.radians(k * 60)
+                  pos[k] = (C[0] + 290 * math.cos(ang), C[1] + 125 * math.sin(ang))
+              edges = [("c", k) for k in range(6)] + [(k, (k + 1) % 6) for k in range(6)]
+              flow_edges(s, edges, pos, A("cyan"), .3)
+              for k, (a, b, acc) in enumerate(ring):
+                  x, y = pos[k]
+                  s.add(floaty(hexa(s, x, y, 52, A(acc)) + tx(x, y - 2, a, 10, P["text"], 800, "middle")
+                               + tx(x, y + 13, b, 10, P["sub"], 600, "middle"), 4, 4 + k * .3, k * .6))
+              s.add(floaty(hexa(s, C[0], C[1], 62, A("cyan")) + tx(C[0], C[1] - 4, "Data Structures", 11.5, P["text"], 800, "middle")
+                           + tx(C[0], C[1] + 13, "& Algorithms", 11.5, P["text"], 800, "middle"), 5, 5, 0))
+              return s.render()
+
+          def b_nexexam():
+              s = Svg(960, 480, "NexExam - Secure Examination Portal")
+              slab(s, 6, 6, 948, 446, "cyan", r=32, depth=12)
+              head(s, 44, 46, "PROJECT 01 / SECURE EXAMINATION PORTAL", "NexExam", None, "cyan", 40)
+              feats = ["Role-based access for administrators, examiners and students", "AI-based examination proctoring",
+                       "Automated certificates with unique serial numbers and QR verification",
+                       "Performance analytics across 6+ categories", "Deployed on Render"]
+              y = 134
+              for f in feats:
+                  s.add(f'<circle cx="52" cy="{y-5}" r="4" fill="{A("cyan")}"/>')
+                  for ln in textwrap.wrap(f, 42):
+                      s.add(tx(66, y, ln, 14, P["text"]))
+                      y += 20
+                  y += 9
+              flow(s, 44, 332, ["Java", "Spring Boot", "Spring Security", "MySQL", "PostgreSQL", "HTML", "CSS", "JavaScript", "Chart.js", "JUnit"],
+                   ["cyan", "violet", "green", "amber", "blue"], 440, 11, 8, 34)
+              wx, wy = 470, 40
+              window(s, wx, wy, 450, 250, "nexexam / dashboard", "cyan")
+              tabs = [("Admin", "0;.33;.34;1", "1;1;0;0"), ("Examiner", "0;.33;.34;.66;.67;1", "0;0;1;1;0;0"), ("Student", "0;.66;.67;1", "0;0;1;1")]
+              for i, (lab, kt, vals) in enumerate(tabs):
+                  x = wx + 20 + i * 78
+                  s.add(f'<rect x="{x}" y="{wy+44}" width="70" height="22" rx="11" fill="none" stroke="{A("cyan")}" stroke-opacity=".6"/>',
+                        f'<rect x="{x}" y="{wy+44}" width="70" height="22" rx="11" fill="{A("cyan")}" opacity="0"><animate attributeName="opacity" values="{vals}" keyTimes="{kt}" dur="6s" repeatCount="indefinite"/></rect>',
+                        tx(x + 35, wy + 59, lab, 11, P["text"], 700, "middle"))
+              bx, by = wx + 275, wy + 40
+              s.add(f'<rect x="{bx}" y="{by+4}" width="150" height="28" rx="14" fill="{P["bg1"]}" stroke="{A("red")}" stroke-opacity=".7"/>',
+                    f'<ellipse cx="{bx+24}" cy="{by+18}" rx="10" ry="6" fill="none" stroke="{A("red")}" stroke-width="1.6"/>',
+                    f'<circle cx="{bx+24}" cy="{by+18}" r="3" fill="{A("red")}"><animate attributeName="r" values="2;3.6;2" dur="2s" repeatCount="indefinite"/></circle>',
+                    tx(bx + 42, by + 22, "AI PROCTOR", 10, P["text"], 700, mono=True, ls=1),
+                    f'<circle cx="{bx+134}" cy="{by+18}" r="3" fill="{A("red")}"><animate attributeName="opacity" values="1;.2;1" dur="1.2s" repeatCount="indefinite"/></circle>')
+              base = wy + 208
+              for i, v in enumerate([.5, .8, .62, .9, .7, .85]):
+                  bh, dur = 90 * v, f"{4 + i * .5:.1f}s"
+                  x = wx + 24 + i * 36
+                  s.add(f'<rect x="{x}" y="{N(base-bh)}" width="26" height="{N(bh)}" rx="5" fill="{A("cyan")}" opacity=".85">'
+                        f'<animate attributeName="height" values="{N(bh*.45)};{N(bh)};{N(bh*.45)}" dur="{dur}" repeatCount="indefinite"/>'
+                        f'<animate attributeName="y" values="{N(base-bh*.45)};{N(base-bh)};{N(base-bh*.45)}" dur="{dur}" repeatCount="indefinite"/></rect>')
+              s.add(tx(wx + 24, wy + 232, "Performance analytics / 6+ categories", 10, P["sub"], 600, mono=True))
+              dcx, dcy, dr = wx + 380, wy + 130, 34
+              dc = 2 * math.pi * dr
+              s.add(f'<circle cx="{dcx}" cy="{dcy}" r="{dr}" fill="none" stroke="{P["empty"]}" stroke-width="10"/>',
+                    f'<circle cx="{dcx}" cy="{dcy}" r="{dr}" fill="none" stroke="{A("cyan")}" stroke-width="10" stroke-linecap="round" stroke-dasharray="{dc*.7:.1f} {dc:.1f}">'
+                    f'<animateTransform attributeName="transform" type="rotate" from="0 {dcx} {dcy}" to="360 {dcx} {dcy}" dur="8s" repeatCount="indefinite"/></circle>',
+                    tx(dcx, dcy + 4, "SCORE", 10, P["sub"], 700, "middle", True))
+              s.add(floaty(f'<g transform="translate(580,362) scale(1.9)"><path d="M0,-34 L28,-23 V8 C28,24 13,34 0,40 C-13,34 -28,24 -28,8 V-23 Z" '
+                           f'fill="{s.grad([(0, lighten(A("cyan"), .2)), (1, ACC["cyan"][1])])}" stroke="{lighten(A("cyan"), .5)}" stroke-width="1.2" filter="url(#glow)"/>'
+                           '<rect x="-9" y="-2" width="18" height="14" rx="3" fill="#fff"/>'
+                           '<path d="M-5,-2 V-8 A5,5 0 0 1 5,-8 V-2" fill="none" stroke="#fff" stroke-width="2.4"/></g>', 6, 4.5, 0))
+              s.add(tx(580, 440, "SECURE ACCESS CONTROL", 10, P["sub"], 700, "middle", True, 2))
+              cx0, cy0 = 690, 238
+              cert = (f'<rect x="{cx0+6}" y="{cy0+10}" width="230" height="160" rx="14" fill="{P["shadow"]}" opacity="{P["shadowop"]}" filter="url(#blur)"/>'
+                      f'<rect x="{cx0}" y="{cy0}" width="230" height="160" rx="14" fill="{P["panel"]}" stroke="{A("cyan")}" stroke-width="1.6"/>'
+                      f'<rect x="{cx0}" y="{cy0}" width="230" height="46" rx="14" fill="url(#shine)" opacity=".18"/>'
+                      + tx(cx0 + 18, cy0 + 28, "CERTIFICATE", 12, A("cyan"), 800, mono=True, ls=3)
+                      + f'<rect x="{cx0+18}" y="{cy0+50}" width="110" height="8" rx="4" fill="{P["sub"]}" opacity=".4"/>'
+                      + f'<rect x="{cx0+18}" y="{cy0+68}" width="80" height="8" rx="4" fill="{P["sub"]}" opacity=".25"/>'
+                      + f'<circle cx="{cx0+44}" cy="{cy0+114}" r="20" fill="{A("cyan")}" opacity=".9"/>'
+                      + f'<path d="M{cx0+35},{cy0+114} l7,7 l13,-14" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>'
+                      + qr(cx0 + 150, cy0 + 84, 58, P["text"], P["panel"])
+                      + tx(cx0 + 18, cy0 + 152, "Unique serial / QR verified", 10, P["sub"], 600, mono=True))
+              s.add(floaty(cert, 5, 5, 1.2))
+              return s.render()
+
+          def b_med():
+              s = Svg(960, 470, "Medicine Recommendation System")
+              slab(s, 6, 6, 948, 436, "green", r=32, depth=12)
+              head(s, 44, 46, "PROJECT 02 / MACHINE LEARNING", "Medicine Recommendation", "Clinical-record based recommendation prototype", "green", 34)
+              for i, (num, lab, acc) in enumerate([("4,900+", "CLINICAL RECORDS", "green"), ("85%", "REPORTED ACCURACY", "teal"), ("36h", "HACKODISHA 5.0", "cyan")]):
+                  x = 44 + i * 148
+                  face = s.grad([(0, mix(P["panel"], A(acc), .35)), (1, P["panel"])])
+                  s.add(f'<rect x="{x}" y="{146}" width="138" height="64" rx="32" fill="{darken(A(acc), .5)}"/>',
+                        f'<rect x="{x}" y="140" width="138" height="64" rx="32" fill="{face}" stroke="{A(acc)}" stroke-width="1.6"/>',
+                        f'<rect x="{x+12}" y="144" width="114" height="22" rx="11" fill="#fff" opacity="{P["hi"]*.35:.2f}"/>',
+                        tx(x + 69, 170, num, 24, P["text"], 800, "middle"), tx(x + 69, 191, lab, 9.5, P["sub"], 700, "middle", True))
+              ecg = "M44,262 H120 l10,-8 l10,8 H190 l8,-40 l12,70 l10,-30 H300 l10,-8 l10,8 H478"
+              s.add(f'<path d="{ecg}" fill="none" stroke="{A("green")}" stroke-opacity=".25" stroke-width="2"/>',
+                    f'<path d="{ecg}" fill="none" stroke="{A("green")}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" pathLength="1000" stroke-dasharray="1000" filter="url(#glow)">'
+                    '<animate attributeName="stroke-dashoffset" from="1000" to="0" dur="3s" repeatCount="indefinite"/></path>')
+              s.add(f'<path d="M52,296 h6 v-6 h6 v6 h6 v6 h-6 v6 h-6 v-6 h-6 z" fill="{A("green")}"/>',
+                    tx(80, 308, "Healthcare-focused ML prototype", 13, P["sub"]))
+              flow(s, 44, 332, ["Python", "Flask", "Scikit-learn", "SVC", "Random Forest", "NumPy", "Pandas"],
+                   ["green", "teal", "amber", "violet", "pink", "blue", "cyan"], 500, 12, 10, 40)
+              xs = [590, 690, 790, 890]
+              neural(s, xs, [4, 6, 6, 3], 255, 40, "green")
+              for x, lab in zip(xs, ["INPUT", "FEATURES", "MODELS", "OUTPUT"]):
+                  s.add(tx(x, 112, lab, 10, P["sub"], 700, "middle", True, 1))
+              w1 = chip(s, 560, 392, "Flask REST API", "green", 12)
+              s.add(f'<path d="M{560+w1+8},407 H{560+w1+44}" stroke="{A("green")}" stroke-width="2" stroke-dasharray="4 4"><animate attributeName="stroke-dashoffset" from="16" to="0" dur="1s" repeatCount="indefinite"/></path>')
+              chip(s, 560 + w1 + 52, 392, "Render", "blue", 12)
+              capsule = (f'<g transform="translate(905,68) rotate(35)"><path d="M0,-14 H-20 A14,14 0 0 0 -20,14 H0 Z" fill="{A("green")}"/>'
+                         f'<path d="M0,-14 H20 A14,14 0 0 1 20,14 H0 Z" fill="{A("pink")}"/>'
+                         '<rect x="-34" y="-12" width="68" height="10" rx="5" fill="#fff" opacity=".3"/></g>')
+              s.add(floaty(capsule, 6, 4, 0))
+              return s.render()
+
+          def b_emp():
+              s = Svg(960, 440, "Employee Management System")
+              slab(s, 6, 6, 948, 406, "orange", r=32, depth=12)
+              head(s, 44, 46, "PROJECT 03 / JAVA DESKTOP APPLICATION", "Employee Management", "CRUD operations, relational storage and indexed queries", "orange", 34)
+              window(s, 44, 140, 460, 210, "EmployeeManagement.java", "orange")
+              cols = [(62, 40), (130, 120), (270, 90), (380, 90)]
+              for x, w in cols:
+                  s.add(f'<rect x="{x}" y="180" width="{w}" height="12" rx="6" fill="{A("orange")}" opacity=".7"/>')
+              s.add(f'<rect x="54" y="199" width="440" height="22" rx="6" fill="{A("orange")}" opacity=".18">'
+                    '<animate attributeName="y" values="199;225;251;277;199" keyTimes="0;.25;.5;.75;1" calcMode="discrete" dur="6s" repeatCount="indefinite"/></rect>')
+              for r_ in range(4):
+                  for x, w in cols:
+                      s.add(f'<rect x="{x}" y="{204+r_*26}" width="{w*.8:.0f}" height="10" rx="5" fill="{P["sub"]}" opacity=".3"/>')
+              for i, (lab, acc) in enumerate([("Create", "green"), ("Read", "blue"), ("Update", "amber"), ("Delete", "red")]):
+                  chip(s, 60 + i * 84, 314, lab, acc, 11, 28)
+              chip(s, 530, 200, "JDBC", "amber", 12)
+              s.add(f'<path id="pipe" d="M504,245 H630" stroke="{A("orange")}" stroke-width="2" stroke-dasharray="5 5"/>')
+              for i in range(3):
+                  s.add(f'<circle r="4" fill="{lighten(A("orange"), .3)}" filter="url(#glow)"><animateMotion dur="2s" begin="-{i*.66:.2f}s" repeatCount="indefinite" path="M504,245 H630"/></circle>')
+              c = A("blue")
+              body = cylinder(s, 700, 190, 70, 20, 140, c)
+              for yy in (232, 276):
+                  body += f'<path d="M630,{yy} A70,20 0 0 0 770,{yy}" fill="none" stroke="#fff" stroke-opacity=".22"/>'
+              s.add(floaty(body + glyph("mysql", 700, 262, 50, "#FFFFFF"), 5, 4.5, 0))
+              s.add(tx(700, 372, "MySQL", 13, P["sub"], 600, "middle"))
+              col = A("orange")
+              nodes = {"r": (860, 190), "a": (815, 250), "b": (905, 250)}
+              for u, v in [("r", "a"), ("r", "b")]:
+                  s.add(f'<path d="M{nodes[u][0]},{nodes[u][1]+11} L{nodes[v][0]},{nodes[v][1]-11}" stroke="{col}" stroke-opacity=".6"/>')
+              for x, y in nodes.values():
+                  s.add(f'<rect x="{x-24}" y="{y-11}" width="48" height="22" rx="6" fill="{P["panel"]}" stroke="{col}" stroke-width="1.4"/>')
+              s.add(tx(860, 300, "COMPOSITE INDEX", 10, P["sub"], 700, "middle", True, 1))
+              flow(s, 44, 372, ["Java", "Swing", "JDBC", "MySQL"], ["orange", "amber", "blue", "cyan"], 400, 12)
+              return s.render()
+
+          def b_leetcode():
+              lc = LC
+              s = Svg(960, 590, "LeetCode statistics")
+              slab(s, 6, 6, 948, 556, "amber", r=32, depth=12)
+              head(s, 44, 46, "COMPETITIVE PROGRAMMING / LEETCODE", "Problem Solving", None, "amber", 34)
+              total = lc.get("total") or 0
+              easy, med, hard = lc.get("easy"), lc.get("medium"), lc.get("hard")
+              of = lc.get("of") or [None, None, None]
+              known = None not in (easy, med, hard) and (easy + med + hard) > 0
+              cx, cy, r, sw = 160, 250, 78, 18
+              C = 2 * math.pi * r
+              s.add(f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="none" stroke="{P["empty"]}" stroke-width="{sw}"/>')
+              segs = [(easy, "teal"), (med, "amber"), (hard, "red")] if known else [(1, "amber")]
+              denom = sum(v for v, _ in segs) or 1
+              off = 0
+              for v, a in segs:
+                  ln = C * v / denom
+                  if ln <= 0:
+                      continue
+                  dash = f"{max(ln - 3, 1) if known else ln:.1f} {C:.1f}"
+                  s.add(f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="none" stroke="{A(a)}" stroke-width="{sw}" stroke-dasharray="{dash}" stroke-dashoffset="{-off:.1f}" transform="rotate(-90 {cx} {cy})">'
+                        f'<animate attributeName="stroke-dasharray" from="0 {C:.1f}" to="{dash}" dur="1.6s" fill="freeze"/></circle>')
+                  off += ln
+              s.add(tx(cx, cy + 12, f"{total:,}", 40, P["text"], 800, "middle"), tx(cx, cy + 36, "SOLVED", 11, P["sub"], 700, "middle", True, 2))
+              rows = [("Easy", easy, of[0], "teal"), ("Medium", med, of[1], "amber"), ("Hard", hard, of[2], "red")]
+              for i, (lab, v, t_i, acc) in enumerate(rows):
+                  y = 170 + i * 62
+                  frac = (v / t_i) if (v is not None and t_i) else ((v or 0) / max(total, 1))
+                  frac = min(max(frac, 0), 1)
+                  wbar = max(300 * frac, 10 if v else 0)
+                  txt = "—" if v is None else f"{v:,}" + (f" / {t_i:,}" if t_i else "")
+                  a = A(acc)
+                  s.add(tx(330, y, lab, 15, a, 800), tx(630, y, txt, 14, P["text"], 700, "end"),
+                        f'<rect x="330" y="{y+12}" width="300" height="16" rx="8" fill="{P["empty"]}"/>',
+                        f'<rect x="330" y="{y+16}" width="{wbar:.1f}" height="16" rx="8" fill="{darken(a, .5)}"><animate attributeName="width" from="0" to="{wbar:.1f}" dur="1.4s" fill="freeze"/></rect>',
+                        f'<rect x="330" y="{y+12}" width="{wbar:.1f}" height="16" rx="8" fill="{a}"><animate attributeName="width" from="0" to="{wbar:.1f}" dur="1.4s" fill="freeze"/></rect>',
+                        f'<rect x="334" y="{y+14}" width="{max(wbar-8, 0):.1f}" height="5" rx="2.5" fill="#fff" opacity=".3"><animate attributeName="width" from="0" to="{max(wbar-8, 0):.1f}" dur="1.4s" fill="freeze"/></rect>')
+              rank = lc.get("rank")
+              s.add(floaty(hexa(s, 805, 235, 64, A("amber")) + tx(805, 232, "TOP RANK" if False else (f"{rank:,}" if rank else "—"), 20, P["text"], 800, "middle")
+                           + tx(805, 252, "GLOBAL RANK", 9.5, P["sub"], 700, "middle", True), 5, 5, 0))
+              stamp = "Cached snapshot" if lc.get("stale") else "Updated " + datetime.now(timezone.utc).strftime("%d %b %Y") + " UTC"
+              s.add(tx(805, 340, stamp, 10, P["sub"], 600, "middle", True))
+              s.add(tx(44, 386, "SUBMISSIONS / LAST 12 MONTHS", 11, P["sub"], 700, mono=True, ls=2))
+              ramp = heatmap(s, 44, 400, lc.get("cal") or {}, "amber")
+              s.add(tx(720, 540, "Less", 10, P["sub"], 600, "end", True))
+              for i, c in enumerate(ramp):
+                  s.add(f'<rect x="{728+i*18}" y="530" width="12" height="12" rx="3" fill="{c}"/>')
+              s.add(tx(828, 540, "More", 10, P["sub"], 600, "start", True))
+              return s.render()
+
+          def b_stats():
+              gh = GH
+              s = Svg(960, 560, "GitHub analytics")
+              slab(s, 6, 6, 948, 526, "blue", r=32, depth=12)
+              head(s, 44, 46, "GITHUB ANALYTICS / LAST 12 MONTHS", "Contribution Overview", None, "blue", 30)
+              if not gh:
+                  s.add(tx(44, 160, "GitHub data will appear after the next successful workflow run.", 16, P["sub"]))
+                  return s.render()
+              cur, best = streaks(gh["days"])
+              items = [(gh["total"], "CONTRIBUTIONS", "blue"), (gh["commits"], "COMMITS", "cyan"), (gh["prs"], "PULL REQUESTS", "violet"),
+                       (gh["repos"], "REPOSITORIES", "green"), (gh["stars"], "STARS", "amber"), (gh["followers"], "FOLLOWERS", "pink"),
+                       (cur, "CURRENT STREAK", "orange"), (best, "BEST STREAK", "red")]
+              for i, (v, lab, acc) in enumerate(items):
+                  x, y, a = 44 + i * 110, 104, A(acc)
+                  tile_ = (f'<rect x="{x}" y="{y+8}" width="104" height="74" rx="14" fill="{darken(a, .55)}"/>'
+                           f'<rect x="{x}" y="{y}" width="104" height="74" rx="14" fill="{P["panel"]}" stroke="{a}" stroke-opacity=".8" stroke-width="1.4"/>'
+                           f'<rect x="{x+14}" y="{y}" width="76" height="4" rx="2" fill="{a}"/>'
+                           f'<rect x="{x+6}" y="{y+6}" width="92" height="26" rx="10" fill="#fff" opacity="{P["hi"]*.25:.2f}"/>'
+                           + tx(x + 52, y + 44, f"{v:,}", 24, P["text"], 800, "middle") + tx(x + 52, y + 63, lab, 8.5, P["sub"], 700, "middle", True))
+                  s.add(floaty(tile_, 3, 4 + i * .2, i * .4))
+              months = {}
+              for d_ in gh["days"]:
+                  months[d_["d"][:7]] = months.get(d_["d"][:7], 0) + d_["c"]
+              keys = sorted(months)[-12:]
+              mx = max([months[k] for k in keys] + [1])
+              names = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+              base = 485
+              s.add(tx(44, 232, "MONTHLY CONTRIBUTIONS", 11, P["sub"], 700, mono=True, ls=2))
+              for i, k in enumerate(keys):
+                  X, v = 70 + i * 42, months[k]
+                  h = 6 + 190 * v / mx
+                  s.add(prism(X, base, 17, 9, h, A("cyan" if i % 2 else "blue")),
+                        tx(X, base - h - 15, v, 10, P["text"], 700, "middle", True),
+                        tx(X, base + 28, names[int(k[5:]) - 1], 10, P["sub"], 600, "middle", True))
+              s.add(tx(620, 232, "TOP LANGUAGES", 11, P["sub"], 700, mono=True, ls=2))
+              langs = gh.get("langs") or []
+              tot = sum(l[1] for l in langs) or 1
+              top = langs[0][1] / tot if langs else 1
+              if not langs:
+                  s.add(tx(620, 270, "No language data yet.", 14, P["sub"]))
+              for i, (name, size, color) in enumerate(langs[:6]):
+                  y = 262 + i * 38
+                  col = color if re.match(r"^#[0-9A-Fa-f]{6}$", color or "") else "#8B949E"
+                  pct = size / tot
+                  w = max(150 * pct / top, 8)
+                  s.add(tx(620, y + 12, name, 13, P["text"], 600),
+                        f'<rect x="730" y="{y+7}" width="{w:.1f}" height="14" rx="7" fill="{darken(col, .5)}"/>',
+                        f'<rect x="730" y="{y+3}" width="{w:.1f}" height="14" rx="7" fill="{col}"/>',
+                        f'<rect x="734" y="{y+5}" width="{max(w-8, 0):.1f}" height="4" rx="2" fill="#fff" opacity=".3"/>',
+                        tx(920, y + 14, f"{pct*100:.1f}%", 12, P["sub"], 700, "end", True))
+              return s.render()
+
+          def b_footer():
+              s = Svg(960, 150, "Code. Build. Learn. Repeat.")
+              slab(s, 6, 6, 948, 116, "violet", r=32, depth=12)
+              s.add(tx(44, 66, "CODE. BUILD. LEARN. REPEAT.", 28, P["text"], 800, ls=2),
+                    tx(44, 96, "Harsh Sinha / Java Backend & Full Stack Developer", 14, P["sub"]),
+                    floaty(box(820, 86, 44, 44, 26, A("cyan")), 5, 4, 0), floaty(box(890, 70, 28, 28, 16, A("violet")), 4, 3.6, 1))
+              return s.render()
+
+          # ---------------------------------------------------------------- run
+          GH = get_github()
+          LC = get_leetcode()
+
+          with ThreadPoolExecutor(8) as ex:
+              list(ex.map(icon, list(BRAND)))
+          save("icons.json", ICONS)
+
+          BUILDERS = [("header", b_header), ("about", b_about), ("skills-languages", b_lang), ("skills-backend", b_backend),
+                      ("skills-frontend", b_frontend), ("skills-desktop", b_desktop), ("skills-database", b_db),
+                      ("skills-ai", b_ai), ("skills-tools", b_tools), ("core-cs", b_core), ("project-nexexam", b_nexexam),
+                      ("project-medicine", b_med), ("project-employee", b_emp), ("leetcode", b_leetcode),
+                      ("github-stats", b_stats), ("footer", b_footer)]
+          for key, sub in [("linkedin", "Professional network"), ("leetcode", "Problem solving"), ("gfg", "Practice and notes"), ("gmail", "Get in touch")]:
+              BUILDERS.append((f"btn-{key}", lambda key=key, sub=sub: b_button(key, sub)))
+          for name, label, acc, gk in [("src-nexexam", "SOURCE CODE", "cyan", "github"), ("live-nexexam", "LIVE DEMO", "blue", "render"),
+                                       ("src-medicine", "SOURCE CODE", "green", "github"), ("live-medicine", "LIVE DEMO", "teal", "render")]:
+              BUILDERS.append((f"link-{name}", lambda label=label, acc=acc, gk=gk: b_link(label, acc, gk)))
+
+          failed = False
+          for mode in ("dark", "light"):
+              set_theme(mode)
+              for name, fn in BUILDERS:
+                  try:
+                      svg = fn()
+                      ET.fromstring(svg)
+                      (OUT / f"{name}-{mode}.svg").write_text(svg, "utf-8")
+                  except Exception as e:
+                      failed = True
+                      print(f"::error::{name}-{mode}: {e!r}")
+          if failed:
+              sys.exit(1)
           PY
 
       - name: Generate 3D contribution graph
-        uses: yoshi389111/github-profile-3d-contrib@latest
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        uses: yoshi389111/github-profile-3d-contrib@v0.7.1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           USERNAME: harshsnha
 
-      - name: Generate animated snake
+      - name: Publish 3D graph assets
         if: ${{ !cancelled() }}
+        run: |
+          mkdir -p assets
+          cp -f profile-3d-contrib/profile-night-green.svg assets/contrib3d-dark.svg 2>/dev/null || true
+          cp -f profile-3d-contrib/profile-green-animate.svg assets/contrib3d-light.svg 2>/dev/null || true
+
+      - name: Generate contribution snake
+        if: ${{ !cancelled() }}
+        continue-on-error: true
         uses: Platane/snk/svg-only@v3
         with:
           github_user_name: harshsnha
           github_token: ${{ secrets.GITHUB_TOKEN }}
           outputs: |
-            assets/snake.svg
-            assets/snake-dark.svg?palette=github-dark&color_snake=%2322D3EE
+            assets/snake-light.svg
+            assets/snake-dark.svg?palette=github-dark
 
-      - name: Save all profile graphics
+      - name: Commit generated assets
         if: ${{ !cancelled() }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-
-          git add assets/
-
-          if [ -d profile-3d-contrib ]; then
-            git add profile-3d-contrib/
-          fi
-
+          git add assets
           if ! git diff --cached --quiet; then
-            git commit -m "Update premium 3D profile"
-            git pull --rebase origin main
+            git commit -m "Update profile graphics [skip ci]"
+            git pull --rebase --autostash origin main
             git push origin main
           fi
