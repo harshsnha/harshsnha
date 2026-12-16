@@ -85,10 +85,10 @@ jobs:
           pulse_edges = R.sample(edges, 44)
 
           THEMES = {
-              "dark": dict(bg0="#050712", bg1="#0E1730", edge="#2B3A66", text="#F1F5F9", sub="#9AA8C7",
-                           c1="#22D3EE", c2="#A78BFA", c3="#F472B6", c4="#34D399", panel="#0D1530", eo=.5),
-              "light": dict(bg0="#F4F7FF", bg1="#DCE6FF", edge="#9FB0EE", text="#0F172A", sub="#475569",
-                            c1="#0891B2", c2="#7C3AED", c3="#DB2777", c4="#059669", panel="#FFFFFF", eo=.65),
+              "dark": dict(bg0="#0D1117", bg1="#161B22", edge="#30363D", text="#E6EDF3", sub="#8B949E",
+                           c1="#3FB950", c2="#58A6FF", c3="#F778BA", c4="#E3B341", panel="#0D1117", eo=.55),
+              "light": dict(bg0="#FFFFFF", bg1="#F6F8FA", edge="#D0D7DE", text="#1F2328", sub="#656D76",
+                            c1="#1A7F37", c2="#0969DA", c3="#BF3989", c4="#9A6700", panel="#FFFFFF", eo=.7),
           }
 
           def tx(x, y, v, size, fill, w=400, anchor="start", mono=False, ls=0, extra=""):
@@ -106,16 +106,15 @@ jobs:
           <linearGradient id="rim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="{c['c1']}"/><stop offset=".5" stop-color="{c['edge']}"/><stop offset="1" stop-color="{c['c2']}"/></linearGradient>
           <linearGradient id="scan" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="{c['c1']}" stop-opacity="0"/><stop offset=".5" stop-color="{c['c1']}"/><stop offset="1" stop-color="{c['c1']}" stop-opacity="0"/></linearGradient>
           <radialGradient id="core"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".35" stop-color="{c['c3']}"/><stop offset="1" stop-color="{c['c3']}" stop-opacity="0"/></radialGradient>
-          <pattern id="grid" width="30" height="30" patternUnits="userSpaceOnUse"><path d="M30 0H0V30" fill="none" stroke="{c['edge']}" stroke-opacity=".28"/></pattern>
+          <pattern id="grid" width="30" height="30" patternUnits="userSpaceOnUse"><path d="M30 0H0V30" fill="none" stroke="{c['edge']}" stroke-opacity=".45"/></pattern>
           <filter id="blur" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="8"/></filter>
           </defs>''')
-              s.append(f'<rect x="14" y="22" width="932" height="392" rx="30" fill="#000" opacity="{.55 if name == "dark" else .16}" filter="url(#blur)"/>')
+              s.append(f'<rect x="14" y="22" width="932" height="392" rx="30" fill="#000" opacity="{.5 if name == "dark" else .12}" filter="url(#blur)"/>')
               s.append(f'<rect x="6" y="6" width="948" height="396" rx="30" fill="url(#bg)" stroke="url(#rim)" stroke-width="1.6"/>')
               s.append('<rect x="6" y="6" width="948" height="396" rx="30" fill="url(#grid)"/>')
               for (x, y, dx, dy) in ((26, 26, 1, 1), (934, 26, -1, 1), (26, 382, 1, -1), (934, 382, -1, -1)):
                   s.append(f'<path d="M{x} {y + 26 * dy}V{y}H{x + 26 * dx}" fill="none" stroke="{c["c1"]}" stroke-width="2.4" stroke-linecap="round"/>')
 
-              # left copy
               s.append(tx(48, 78, "JAVA BACKEND & FULL STACK DEVELOPER", 13, c["c1"], 700, mono=True, ls=3))
               s.append(tx(46, 150, "HARSH SINHA", 62, c["text"], 800))
               s.append(tx(48, 190, "Computer Science Engineering (AI & ML) / 2026", 16, c["sub"]))
@@ -128,13 +127,12 @@ jobs:
                   anim = f'<animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="{kt}" dur="{3 * n}s" repeatCount="indefinite"/>'
                   s.append(tx(48, 246, "> " + t, 19, c["c2"], 600, mono=True, extra=' opacity="0"').replace("</text>", anim + "</text>"))
               x = 48
-              for lab, col in (("Java", c["c1"]), ("Spring Boot", c["c4"]), ("MySQL", c["c2"]), ("scikit-learn", c["c3"])):
+              for lab, col in (("Java", c["c1"]), ("Spring Boot", c["c2"]), ("MySQL", c["c4"]), ("scikit-learn", c["c3"])):
                   w = int(len(lab) * 7.6 + 28)
                   s.append(f'<rect x="{x}" y="298" width="{w}" height="32" rx="16" fill="{c["panel"]}" stroke="{col}" stroke-width="1.5"/>')
                   s.append(tx(x + w / 2, 319, lab, 13, c["text"], 600, "middle"))
                   x += w + 10
 
-              # humanoid
               s.append('<g><animateTransform attributeName="transform" type="translate" values="0 0;0 -5;0 0" keyTimes="0;.5;1" dur="6s" repeatCount="indefinite"/>')
               for b in range(NB):
                   p = .1 + .7 * b / (NB - 1)
@@ -148,7 +146,7 @@ jobs:
                       s.append(f'<path d="{"".join(nv[b])}" stroke="{c["c2"]}" stroke-width="4.6" stroke-linecap="round"/>')
                   s.append("</g>")
               for k, (i, j) in enumerate(pulse_edges):
-                  col = c["c3"] if k % 2 else c["c1"]
+                  col = c["c3"] if k % 2 else c["c2"]
                   s.append(f'<line x1="{P[i][0]:.1f}" y1="{P[i][1]:.1f}" x2="{P[j][0]:.1f}" y2="{P[j][1]:.1f}" stroke="{col}" stroke-width="2.2" '
                            f'stroke-linecap="round" stroke-dasharray="2 12"><animate attributeName="stroke-dashoffset" from="28" to="0" '
                            f'dur="{1.1 + (k % 5) * .3:.1f}s" repeatCount="indefinite"/></line>')
@@ -159,17 +157,15 @@ jobs:
               s.append(f'<circle cx="{kx}" cy="{ky}" r="26" fill="url(#core)"><animate attributeName="r" values="18;30;18" dur="2.2s" repeatCount="indefinite"/></circle>')
               s.append("</g>")
 
-              # scan beam
               span = bot - top
               s.append(f'<rect x="{CX - 120}" y="{top - 2:.1f}" width="240" height="3" fill="url(#scan)"><animateTransform attributeName="transform" type="translate" '
                        f'values="0 0;0 0;0 {span:.1f};0 {span:.1f}" keyTimes="0;.1;.8;1" dur="5s" repeatCount="indefinite"/>'
                        f'<animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.1;.8;1" dur="5s" repeatCount="indefinite"/></rect>')
 
-              # callouts
               targets = [("Generative AI APIs", (hx, hy), 64, c["c2"]),
                          ("scikit-learn", (kx, ky), 142, c["c3"]),
-                         ("Spring Boot, REST", proj(J["hr"]), 220, c["c4"]),
-                         ("Data structures", proj(J["kr"]), 304, c["c1"])]
+                         ("Spring Boot, REST", proj(J["hr"]), 220, c["c1"]),
+                         ("Data structures", proj(J["kr"]), 304, c["c4"])]
               for lab, (tx_, ty_), ly, col in targets:
                   w = int(len(lab) * 7.2 + 24)
                   s.append(f'<path d="M{tx_:.1f} {ty_:.1f}L{796} {ly + 13}" stroke="{col}" stroke-opacity=".7" stroke-width="1.2" stroke-dasharray="3 4"/>')
