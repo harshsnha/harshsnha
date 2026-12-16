@@ -62,6 +62,11 @@ jobs:
               "teal": ("#2DD4BF", "#0D9488"),
           }
           P, MODE = {}, "dark"
+          THEMES["dark"].update(bg0="#0D1117", bg1="#161B22", bg2="#1C2128", panel="#0D1117", edge="#30363D", text="#E6EDF3", sub="#8B949E", side="#010409", grid="#6E7681", gridop=0.06, shadow="#000000", shadowop=0.5, hi=0.08, empty="#21262D")
+          THEMES["light"].update(bg0="#FFFFFF", bg1="#F6F8FA", bg2="#EAEEF2", panel="#FFFFFF", edge="#D0D7DE", text="#1F2328", sub="#656D76", side="#C9D1D9", grid="#8C959F", gridop=0.08, shadow="#1F2328", shadowop=0.14, hi=0.9, empty="#EAEEF2")
+          ACC.update({"cyan": ("#39C5CF", "#0E7490"), "violet": ("#BC8CFF", "#8250DF"), "green": ("#3FB950", "#1A7F37"),
+                      "amber": ("#E3B341", "#9A6700"), "blue": ("#58A6FF", "#0969DA"), "pink": ("#F778BA", "#BF3989"),
+                      "orange": ("#F0883E", "#BC4C00"), "red": ("#FF7B72", "#CF222E"), "teal": ("#56D4DD", "#1B7C83")})
           GH = LC = None
 
           BRAND = {
