@@ -1,0 +1,198 @@
+name: Hero Banner
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/hero.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: profile-graphics
+  cancel-in-progress: false
+
+jobs:
+  hero:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Generate humanoid hero banner
+        run: |
+          python3 - <<'PY'
+          import math, random
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+          from html import escape
+
+          W, H = 960, 420
+          U, CX, CY = 108, 690, 214
+          NB = 28
+          R = random.Random(7)
+          OUT = Path("assets")
+          OUT.mkdir(exist_ok=True)
+
+          J = {"head": (0, -1.58, 0), "neck": (0, -1.28, 0), "chest": (0, -1.0, 0), "pel": (0, -.1, 0),
+               "sl": (-.52, -1.12, 0), "sr": (.52, -1.12, 0), "el": (-.72, -.55, .05), "er": (.72, -.55, .05),
+               "hl": (-.78, -.02, .1), "hr": (.78, -.02, .1), "hipl": (-.2, -.05, 0), "hipr": (.2, -.05, 0),
+               "kl": (-.25, .72, 0), "kr": (.25, .72, 0), "fl": (-.28, 1.5, .08), "fr": (.28, 1.5, .08)}
+          BONES = [("neck", "chest"), ("chest", "pel"), ("sl", "sr"), ("sl", "el"), ("el", "hl"), ("sr", "er"),
+                   ("er", "hr"), ("hipl", "hipr"), ("hipl", "kl"), ("kl", "fl"), ("hipr", "kr"), ("kr", "fr"),
+                   ("neck", "sl"), ("neck", "sr")]
+
+          pts = []
+          for a, b in BONES:
+              A, B = J[a], J[b]
+              n = max(2, round(math.dist(A, B) * 24))
+              for i in range(n + 1):
+                  t = i / n
+                  pts.append(tuple(A[k] + (B[k] - A[k]) * t + (R.random() - .5) * .06 for k in range(3)))
+          for _ in range(80):
+              u, v = R.random() * math.tau, math.acos(2 * R.random() - 1)
+              pts.append((.27 * math.sin(v) * math.cos(u), -1.58 + .31 * math.cos(v), .27 * math.sin(v) * math.sin(u)))
+          for _ in range(110):
+              t, u, rr = R.random(), R.random() * math.tau, math.sqrt(R.random())
+              pts.append(((.42 - .06 * t) * rr * math.cos(u), -1.05 + t * .95, .2 * rr * math.sin(u)))
+
+          def proj(p):
+              f = 3.2 / (3.2 + p[2])
+              return CX + p[0] * U * f, CY + p[1] * U * f
+
+          P = [proj(p) for p in pts]
+          edges = set()
+          for i, p in enumerate(pts):
+              near = sorted((math.dist(p, q), j) for j, q in enumerate(pts) if j != i)[:3]
+              for d, j in near:
+                  if d < .2:
+                      edges.add((min(i, j), max(i, j)))
+          edges = sorted(edges)
+
+          top = min(y for _, y in P)
+          bot = max(y for _, y in P)
+          band = lambda y: min(NB - 1, int((y - top) / (bot - top) * NB))
+          eb = [[] for _ in range(NB)]
+          nb = [[] for _ in range(NB)]
+          nv = [[] for _ in range(NB)]
+          for i, j in edges:
+              ya = (P[i][1] + P[j][1]) / 2
+              eb[band(ya)].append(f"M{P[i][0]:.1f} {P[i][1]:.1f}L{P[j][0]:.1f} {P[j][1]:.1f}")
+          for i, (x, y) in enumerate(P):
+              (nv if i % 9 == 0 else nb)[band(y)].append(f"M{x:.1f} {y:.1f}h0")
+          pulse_edges = R.sample(edges, 44)
+
+          THEMES = {
+              "dark": dict(bg0="#050712", bg1="#0E1730", edge="#2B3A66", text="#F1F5F9", sub="#9AA8C7",
+                           c1="#22D3EE", c2="#A78BFA", c3="#F472B6", c4="#34D399", panel="#0D1530", eo=.5),
+              "light": dict(bg0="#F4F7FF", bg1="#DCE6FF", edge="#9FB0EE", text="#0F172A", sub="#475569",
+                            c1="#0891B2", c2="#7C3AED", c3="#DB2777", c4="#059669", panel="#FFFFFF", eo=.65),
+          }
+
+          def tx(x, y, v, size, fill, w=400, anchor="start", mono=False, ls=0, extra=""):
+              fam = "'Courier New',Consolas,monospace" if mono else "'Segoe UI',Arial,sans-serif"
+              l = f' letter-spacing="{ls}"' if ls else ""
+              return (f'<text x="{x}" y="{y}" font-size="{size}" font-weight="{w}" fill="{fill}" text-anchor="{anchor}" '
+                      f'font-family="{fam}"{l}{extra}>{escape(v)}</text>')
+
+          def build(name):
+              c = THEMES[name]
+              s = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" role="img" '
+                   f'aria-label="Harsh Sinha, Java Backend and Full Stack Developer, AI and ML">']
+              s.append(f'''<defs>
+          <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="{c['bg1']}"/><stop offset="1" stop-color="{c['bg0']}"/></linearGradient>
+          <linearGradient id="rim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="{c['c1']}"/><stop offset=".5" stop-color="{c['edge']}"/><stop offset="1" stop-color="{c['c2']}"/></linearGradient>
+          <linearGradient id="scan" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="{c['c1']}" stop-opacity="0"/><stop offset=".5" stop-color="{c['c1']}"/><stop offset="1" stop-color="{c['c1']}" stop-opacity="0"/></linearGradient>
+          <radialGradient id="core"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".35" stop-color="{c['c3']}"/><stop offset="1" stop-color="{c['c3']}" stop-opacity="0"/></radialGradient>
+          <pattern id="grid" width="30" height="30" patternUnits="userSpaceOnUse"><path d="M30 0H0V30" fill="none" stroke="{c['edge']}" stroke-opacity=".28"/></pattern>
+          <filter id="blur" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="8"/></filter>
+          </defs>''')
+              s.append(f'<rect x="14" y="22" width="932" height="392" rx="30" fill="#000" opacity="{.55 if name == "dark" else .16}" filter="url(#blur)"/>')
+              s.append(f'<rect x="6" y="6" width="948" height="396" rx="30" fill="url(#bg)" stroke="url(#rim)" stroke-width="1.6"/>')
+              s.append('<rect x="6" y="6" width="948" height="396" rx="30" fill="url(#grid)"/>')
+              for (x, y, dx, dy) in ((26, 26, 1, 1), (934, 26, -1, 1), (26, 382, 1, -1), (934, 382, -1, -1)):
+                  s.append(f'<path d="M{x} {y + 26 * dy}V{y}H{x + 26 * dx}" fill="none" stroke="{c["c1"]}" stroke-width="2.4" stroke-linecap="round"/>')
+
+              # left copy
+              s.append(tx(48, 78, "JAVA BACKEND & FULL STACK DEVELOPER", 13, c["c1"], 700, mono=True, ls=3))
+              s.append(tx(46, 150, "HARSH SINHA", 62, c["text"], 800))
+              s.append(tx(48, 190, "Computer Science Engineering (AI & ML) / 2026", 16, c["sub"]))
+              tags = ["Spring Boot and REST APIs", "Relational database design", "Machine learning with scikit-learn",
+                      "Data structures and algorithms"]
+              n = len(tags)
+              for i, t in enumerate(tags):
+                  a, b, e = i / n, (i + 1) / n, .015
+                  kt = f"0;{a:.3f};{a + e:.3f};{max(b - e, a + e):.3f};{b:.3f};1"
+                  anim = f'<animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="{kt}" dur="{3 * n}s" repeatCount="indefinite"/>'
+                  s.append(tx(48, 246, "> " + t, 19, c["c2"], 600, mono=True, extra=' opacity="0"').replace("</text>", anim + "</text>"))
+              x = 48
+              for lab, col in (("Java", c["c1"]), ("Spring Boot", c["c4"]), ("MySQL", c["c2"]), ("scikit-learn", c["c3"])):
+                  w = int(len(lab) * 7.6 + 28)
+                  s.append(f'<rect x="{x}" y="298" width="{w}" height="32" rx="16" fill="{c["panel"]}" stroke="{col}" stroke-width="1.5"/>')
+                  s.append(tx(x + w / 2, 319, lab, 13, c["text"], 600, "middle"))
+                  x += w + 10
+
+              # humanoid
+              s.append('<g><animateTransform attributeName="transform" type="translate" values="0 0;0 -5;0 0" keyTimes="0;.5;1" dur="6s" repeatCount="indefinite"/>')
+              for b in range(NB):
+                  p = .1 + .7 * b / (NB - 1)
+                  kt = f"0;{p - .08:.3f};{p:.3f};{p + .12:.3f};1"
+                  s.append(f'<g><animate attributeName="opacity" values=".3;.3;1;.3;.3" keyTimes="{kt}" dur="5s" repeatCount="indefinite"/>')
+                  if eb[b]:
+                      s.append(f'<path d="{"".join(eb[b])}" fill="none" stroke="{c["c1"]}" stroke-opacity="{c["eo"]}" stroke-width=".9"/>')
+                  if nb[b]:
+                      s.append(f'<path d="{"".join(nb[b])}" stroke="{c["c1"]}" stroke-width="3.2" stroke-linecap="round"/>')
+                  if nv[b]:
+                      s.append(f'<path d="{"".join(nv[b])}" stroke="{c["c2"]}" stroke-width="4.6" stroke-linecap="round"/>')
+                  s.append("</g>")
+              for k, (i, j) in enumerate(pulse_edges):
+                  col = c["c3"] if k % 2 else c["c1"]
+                  s.append(f'<line x1="{P[i][0]:.1f}" y1="{P[i][1]:.1f}" x2="{P[j][0]:.1f}" y2="{P[j][1]:.1f}" stroke="{col}" stroke-width="2.2" '
+                           f'stroke-linecap="round" stroke-dasharray="2 12"><animate attributeName="stroke-dashoffset" from="28" to="0" '
+                           f'dur="{1.1 + (k % 5) * .3:.1f}s" repeatCount="indefinite"/></line>')
+              hx, hy = CX, CY + J["head"][1] * U
+              kx, ky = CX, CY - .82 * U
+              s.append(f'<circle cx="{hx}" cy="{hy}" r="14" fill="none" stroke="{c["c2"]}" stroke-width="1.6"><animate attributeName="r" values="10;22;10" dur="3s" repeatCount="indefinite"/>'
+                       f'<animate attributeName="opacity" values=".9;0;.9" dur="3s" repeatCount="indefinite"/></circle>')
+              s.append(f'<circle cx="{kx}" cy="{ky}" r="26" fill="url(#core)"><animate attributeName="r" values="18;30;18" dur="2.2s" repeatCount="indefinite"/></circle>')
+              s.append("</g>")
+
+              # scan beam
+              span = bot - top
+              s.append(f'<rect x="{CX - 120}" y="{top - 2:.1f}" width="240" height="3" fill="url(#scan)"><animateTransform attributeName="transform" type="translate" '
+                       f'values="0 0;0 0;0 {span:.1f};0 {span:.1f}" keyTimes="0;.1;.8;1" dur="5s" repeatCount="indefinite"/>'
+                       f'<animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.1;.8;1" dur="5s" repeatCount="indefinite"/></rect>')
+
+              # callouts
+              targets = [("Generative AI APIs", (hx, hy), 64, c["c2"]),
+                         ("scikit-learn", (kx, ky), 142, c["c3"]),
+                         ("Spring Boot, REST", proj(J["hr"]), 220, c["c4"]),
+                         ("Data structures", proj(J["kr"]), 304, c["c1"])]
+              for lab, (tx_, ty_), ly, col in targets:
+                  w = int(len(lab) * 7.2 + 24)
+                  s.append(f'<path d="M{tx_:.1f} {ty_:.1f}L{796} {ly + 13}" stroke="{col}" stroke-opacity=".7" stroke-width="1.2" stroke-dasharray="3 4"/>')
+                  s.append(f'<circle cx="{tx_:.1f}" cy="{ty_:.1f}" r="3.4" fill="{col}"/>')
+                  s.append(f'<rect x="798" y="{ly}" width="{w}" height="26" rx="13" fill="{c["panel"]}" stroke="{col}" stroke-width="1.4"/>')
+                  s.append(tx(798 + w / 2, ly + 17.5, lab, 12, c["text"], 600, "middle"))
+              s.append("</svg>")
+              return "".join(s)
+
+          for mode in ("dark", "light"):
+              svg = build(mode)
+              ET.fromstring(svg)
+              (OUT / f"hero-{mode}.svg").write_text(svg, encoding="utf-8")
+          print("hero banners written")
+          PY
+
+      - name: Commit banner
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/hero-dark.svg assets/hero-light.svg
+          if ! git diff --cached --quiet; then
+            git commit -m "Update hero banner [skip ci]"
+            git pull --rebase --autostash origin main
+            git push origin main
+          fi
