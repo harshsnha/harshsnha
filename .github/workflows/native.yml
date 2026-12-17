@@ -1,0 +1,335 @@
+name: Native Profile Cards
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/native.yml"
+  schedule:
+    - cron: "47 0 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: profile-graphics
+  cancel-in-progress: false
+
+jobs:
+  cards:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Generate GitHub-native cards
+        run: |
+          python3 - <<'PY'
+          import json, re, textwrap, urllib.request
+          import xml.etree.ElementTree as ET
+          from concurrent.futures import ThreadPoolExecutor
+          from datetime import datetime, timedelta, timezone
+          from html import escape
+          from pathlib import Path
+
+          OUT = Path("assets")
+          DATA = OUT / "data"
+          DATA.mkdir(parents=True, exist_ok=True)
+          FONT = "-apple-system,'Segoe UI',Helvetica,Arial,sans-serif"
+
+          T = {
+              "dark": dict(card="#0d1117", panel="#161b22", btn="#21262d", bd="#30363d", txt="#e6edf3", sub="#8b949e",
+                           link="#58a6ff", green="#3fb950", ramp=["#161b22", "#0e4429", "#006d32", "#26a641", "#39d353"]),
+              "light": dict(card="#ffffff", panel="#f6f8fa", btn="#f6f8fa", bd="#d0d7de", txt="#1f2328", sub="#656d76",
+                            link="#0969da", green="#1a7f37", ramp=["#eff2f5", "#aceebb", "#4ac26b", "#2da44e", "#116329"]),
+          }
+          C, MODE = {}, "dark"
+
+          BRAND = {"openjdk": "#ED8B00", "python": "#3776AB", "javascript": "#F7DF1E", "c": "#A8B9CC", "springboot": "#6DB33F",
+                   "springsecurity": "#6DB33F", "spring": "#6DB33F", "flask": "#8B949E", "fastapi": "#009688",
+                   "nodedotjs": "#5FA04E", "html5": "#E34F26", "css3": "#1572B6", "react": "#61DAFB", "chartdotjs": "#FF6384",
+                   "mysql": "#4479A1", "postgresql": "#4169E1", "numpy": "#4DABCF", "pandas": "#8F7CF0",
+                   "scikitlearn": "#F7931E", "claude": "#D97757", "googlegemini": "#4285F4", "git": "#F05032",
+                   "github": "#8B949E", "apachemaven": "#C71A36", "postman": "#FF6C37", "junit5": "#25A162",
+                   "linux": "#FCC624", "render": "#46E3B7", "oracle": "#F80000", "linkedin": "#0A66C2",
+                   "leetcode": "#FFA116", "geeksforgeeks": "#2F8D46", "gmail": "#EA4335"}
+
+          CATS = [
+              ("Languages", [("Java", "openjdk"), ("Python", "python"), ("JavaScript", "javascript"), ("C", "c"), ("SQL", None)]),
+              ("Backend", [("Spring Boot", "springboot"), ("Spring Security", "springsecurity"), ("Spring Data JPA", "spring"),
+                           ("REST APIs", None), ("JDBC", None), ("Flask", "flask"), ("FastAPI (basics)", "fastapi"),
+                           ("Node.js (basics)", "nodedotjs")]),
+              ("Frontend", [("HTML5", "html5"), ("CSS3", "css3"), ("React (basics)", "react"), ("Chart.js", "chartdotjs")]),
+              ("Desktop", [("Java Swing", "openjdk")]),
+              ("Databases", [("MySQL", "mysql"), ("PostgreSQL", "postgresql"), ("Database Design", None),
+                             ("Composite Indexing", None), ("SQL Query Optimization", None)]),
+              ("AI & ML", [("NumPy", "numpy"), ("Pandas", "pandas"), ("Scikit-learn", "scikitlearn"), ("SVC", None),
+                           ("Random Forest", None), ("Model Serialization", None), ("Model Evaluation", None),
+                           ("Generative AI", None), ("Claude API", "claude"), ("Gemini API", "googlegemini"),
+                           ("Prompt Engineering", None)]),
+              ("Tools & Cloud", [("Git", "git"), ("GitHub", "github"), ("Maven", "apachemaven"), ("Postman", "postman"),
+                                 ("JUnit", "junit5"), ("Linux", "linux"), ("Render", "render"),
+                                 ("Oracle Cloud (fundamentals)", "oracle")]),
+              ("Core CS", [("Data Structures & Algorithms", None), ("OOP", None), ("DBMS", None), ("Operating Systems", None),
+                           ("Computer Networks", None), ("SDLC", None), ("System Design (HLD & LLD)", None)]),
+          ]
+
+          PROJECTS = [
+              ("nexexam", "NexExam Online Portal",
+               "Secure online examination portal with role-based access for administrators, examiners and students, AI-based proctoring, automated certificates with unique serial numbers and QR-code verification, and performance analytics across 6+ categories.",
+               ["Java", "Spring Boot", "Spring Security", "MySQL", "PostgreSQL", "Chart.js", "JUnit", "Render"], "Java", "#b07219", "Deployed on Render"),
+              ("medicine", "Medicine Recommendation",
+               "Machine learning medicine recommendation prototype served through a Flask REST API. Trained on 4,900+ clinical records with 85% reported accuracy and built in a 36-hour sprint at HackOdisha 5.0.",
+               ["Python", "Flask", "Scikit-learn", "SVC", "Random Forest", "NumPy", "Pandas"], "Python", "#3572A5", "HackOdisha 5.0"),
+              ("employee", "Employee Management System",
+               "Java Swing desktop application for employee record management with complete CRUD operations, JDBC and MySQL integration, composite indexing and SQL query optimization.",
+               ["Java", "Swing", "JDBC", "MySQL", "Composite indexing", "SQL optimization"], "Java", "#b07219", "Desktop application"),
+          ]
+
+          def load(name, default=None):
+              try:
+                  return json.loads((DATA / name).read_text("utf-8"))
+              except Exception:
+                  return default
+
+          def lum(h):
+              r, g, b = (int(h[i:i + 2], 16) / 255 for i in (1, 3, 5))
+              return .2126 * r + .7152 * g + .0722 * b
+
+          def t(x, y, s, size=13, fill=None, w=400, anchor="start"):
+              return (f'<text x="{x}" y="{y}" font-size="{size}" font-weight="{w}" fill="{fill or C["txt"]}" '
+                      f'text-anchor="{anchor}" font-family="{FONT}">{escape(str(s))}</text>')
+
+          def svg(w, h, label, body):
+              return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" role="img" '
+                      f'aria-label="{escape(label)}"><title>{escape(label)}</title>{body}</svg>')
+
+          # ---- brand icons (cached)
+          SAFE = re.compile(r"^[MmLlHhVvCcSsQqTtAaZz0-9eE.,\s+-]+$")
+          ICONS = load("icons2.json", {}) or {}
+
+          def fetch(slug):
+              if slug in ICONS:
+                  return
+              for v in ("13", "11", "latest"):
+                  try:
+                      req = urllib.request.Request(f"https://cdn.jsdelivr.net/npm/simple-icons@{v}/icons/{slug}.svg",
+                                                   headers={"User-Agent": "profile-cards"})
+                      raw = urllib.request.urlopen(req, timeout=10).read().decode("utf-8")
+                      m = re.search(r'<path d="([^"]+)"', raw)
+                      if m and SAFE.match(m.group(1)):
+                          ICONS[slug] = m.group(1)
+                          return
+                  except Exception:
+                      continue
+
+          slugs = {s for _, items in CATS for _, s in items if s} | {"linkedin", "leetcode", "geeksforgeeks", "gmail"}
+          with ThreadPoolExecutor(8) as ex:
+              list(ex.map(fetch, sorted(slugs)))
+          (DATA / "icons2.json").write_text(json.dumps(ICONS), "utf-8")
+
+          def icolor(slug):
+              base = BRAND.get(slug, "#8b949e")
+              if MODE == "dark" and lum(base) < .2:
+                  return C["txt"]
+              if MODE == "light" and lum(base) > .8:
+                  return C["txt"]
+              return base
+
+          def glyph(slug, x, y, size, color=None):
+              d = ICONS.get(slug)
+              if not d:
+                  return ""
+              return f'<g transform="translate({x},{y}) scale({size / 24:.3f})"><path d="{d}" fill="{color or icolor(slug)}"/></g>'
+
+          # ---- skills
+          def cwid(lab, slug):
+              return int(len(lab) * 6.9 + (42 if slug and ICONS.get(slug) else 36))
+
+          def chip(x, y, lab, slug, w):
+              s = f'<rect x="{x}" y="{y}" width="{w}" height="28" rx="14" fill="{C["btn"]}" stroke="{C["bd"]}"/>'
+              if slug and ICONS.get(slug):
+                  s += glyph(slug, x + 10, y + 7, 14)
+                  tx0 = x + 30
+              else:
+                  s += f'<circle cx="{x + 14}" cy="{y + 14}" r="3" fill="{C["sub"]}"/>'
+                  tx0 = x + 24
+              return s + t(tx0, y + 18.5, lab, 12.5, C["txt"], 500)
+
+          def b_skills():
+              X0, X1, y, o = 196, 936, 22, []
+              for ci, (cat, items) in enumerate(CATS):
+                  if ci:
+                      o.append(f'<line x1="24" y1="{y - 8}" x2="936" y2="{y - 8}" stroke="{C["bd"]}"/>')
+                  o.append(t(28, y + 19, cat, 14, C["txt"], 600))
+                  x, ry = X0, y
+                  for lab, slug in items:
+                      w = cwid(lab, slug)
+                      if x + w > X1:
+                          x, ry = X0, ry + 36
+                      o.append(chip(x, ry, lab, slug, w))
+                      x += w + 8
+                  y = ry + 50
+              h = y - 4
+              body = f'<rect x=".75" y=".75" width="958.5" height="{h - 1.5}" rx="8" fill="{C["card"]}" stroke="{C["bd"]}"/>' + "".join(o)
+              return svg(960, h, "Technical skills", body)
+
+          # ---- project cards
+          def b_project(p):
+              key, name, desc, topics, lang, lcol, foot = p
+              o = [f'<rect x="7" y="8" width="470" height="246" rx="8" fill="{C["panel"]}" stroke="{C["bd"]}" opacity=".75"/>',
+                   f'<rect x="1" y="1" width="470" height="246" rx="8" fill="{C["card"]}" stroke="{C["bd"]}"/>',
+                   f'<rect x="22" y="1" width="64" height="3" rx="1.5" fill="{lcol}"/>',
+                   f'<rect x="22" y="19" width="12" height="14" rx="2" fill="none" stroke="{C["sub"]}" stroke-width="1.4"/>'
+                   f'<line x1="22" y1="29" x2="34" y2="29" stroke="{C["sub"]}" stroke-width="1.4"/>',
+                   t(44, 32, name, 16, C["link"], 600)]
+              for i, ln in enumerate(textwrap.wrap(desc, 62)[:5]):
+                  o.append(t(22, 62 + i * 18, ln, 13, C["sub"]))
+              x, y = 22, 152
+              for tag in topics:
+                  w = int(len(tag) * 6.5 + 20)
+                  if x + w > 450:
+                      x, y = 22, y + 28
+                  o.append(f'<rect x="{x}" y="{y}" width="{w}" height="22" rx="11" fill="{C["link"]}" opacity=".13"/>')
+                  o.append(t(x + w / 2, y + 15, tag, 11.5, C["link"], 500, "middle"))
+                  x += w + 6
+              o.append(f'<circle cx="28" cy="228" r="6" fill="{lcol}"/>')
+              o.append(t(40, 232, lang, 12, C["sub"]))
+              o.append(t(40 + len(lang) * 7 + 18, 232, foot, 12, C["sub"]))
+              return svg(482, 258, name, "".join(o))
+
+          # ---- connect buttons
+          def b_button(slug, label):
+              w = int(14 + 18 + 8 + len(label) * 7.4 + 16)
+              body = (f'<rect x="1" y="1" width="{w - 2}" height="34" rx="6" fill="{C["btn"]}" stroke="{C["bd"]}"/>'
+                      + glyph(slug, 14, 9, 18) + t(40, 23, label, 13, C["txt"], 600))
+              return w, svg(w, 36, label, body)
+
+          # ---- leetcode
+          def heat(x, y, counts, pitch=15, cell=11):
+              today = datetime.now(timezone.utc).date()
+              first = today - timedelta(days=(today.weekday() + 1) % 7) - timedelta(weeks=52)
+              vals = [v for v in counts.values() if v]
+              mx = max(vals) if vals else 1
+              out = []
+              for col in range(53):
+                  for row in range(7):
+                      d = first + timedelta(days=col * 7 + row)
+                      if d > today:
+                          continue
+                      v = counts.get(d.isoformat(), 0)
+                      q = v / mx
+                      lv = 0 if not v else 1 if q <= .25 else 2 if q <= .5 else 3 if q <= .75 else 4
+                      out.append(f'<rect x="{x + col * pitch}" y="{y + row * pitch}" width="{cell}" height="{cell}" rx="2" fill="{C["ramp"][lv]}"/>')
+              return "".join(out)
+
+          def b_leetcode():
+              lc = load("leetcode.json", {}) or {}
+              total = lc.get("total")
+              easy, med, hard = lc.get("easy"), lc.get("medium"), lc.get("hard")
+              of = lc.get("of") or [None, None, None]
+              fmt = lambda v: "-" if v is None else f"{v:,}"
+              o = [f'<rect x=".75" y=".75" width="958.5" height="328.5" rx="8" fill="{C["card"]}" stroke="{C["bd"]}"/>',
+                   glyph("leetcode", 24, 18, 20), t(52, 34, "LeetCode", 16, C["txt"], 600)]
+              stamp = "Cached snapshot" if lc.get("stale") else "Synced " + datetime.now(timezone.utc).strftime("%d %b %Y")
+              o.append(t(936, 34, stamp, 12, C["sub"], 400, "end"))
+              o.append(t(24, 104, fmt(total), 44, C["txt"], 600))
+              o.append(t(24, 128, "problems solved", 13, C["sub"]))
+              rows = [("Easy", easy, of[0], "#00b8a3"), ("Medium", med, of[1], "#ffc01e"), ("Hard", hard, of[2], "#ef4743")]
+              for i, (lab, v, tot, col) in enumerate(rows):
+                  y = 70 + i * 36
+                  frac = (v / tot) if (v is not None and tot) else ((v or 0) / max(total or 1, 1))
+                  frac = min(max(frac, 0), 1)
+                  o.append(t(260, y, lab, 13, col, 600))
+                  o.append(t(660, y, fmt(v) + (f" / {tot:,}" if tot else ""), 13, C["txt"], 500, "end"))
+                  o.append(f'<rect x="260" y="{y + 8}" width="400" height="8" rx="4" fill="{C["btn"]}"/>')
+                  o.append(f'<rect x="260" y="{y + 8}" width="{max(400 * frac, 4 if v else 0):.1f}" height="8" rx="4" fill="{col}"/>')
+              o.append(t(720, 70, "Global ranking", 12, C["sub"]))
+              o.append(t(720, 98, fmt(lc.get("rank")), 26, C["txt"], 600))
+              o.append(t(720, 124, "Hard problems solved", 12, C["sub"]))
+              o.append(t(720, 150, fmt(hard), 26, "#ef4743", 600))
+              o.append(t(24, 188, "Submissions in the last year", 13, C["txt"], 600))
+              o.append(heat(24, 204, lc.get("cal") or {}))
+              o.append(t(760, 188, "Less", 11, C["sub"], 400, "end"))
+              for i, col in enumerate(C["ramp"]):
+                  o.append(f'<rect x="{768 + i * 16}" y="178" width="11" height="11" rx="2" fill="{col}"/>')
+              o.append(t(856, 188, "More", 11, C["sub"]))
+              return svg(960, 330, "LeetCode statistics", "".join(o))
+
+          # ---- github stats
+          def b_stats():
+              gh = load("github.json")
+              o = [f'<rect x=".75" y=".75" width="958.5" height="238.5" rx="8" fill="{C["card"]}" stroke="{C["bd"]}"/>',
+                   t(24, 34, "GitHub activity", 16, C["txt"], 600), t(936, 34, "Last 12 months", 12, C["sub"], 400, "end")]
+              if not gh:
+                  o.append(t(24, 90, "Data appears after the next workflow run.", 14, C["sub"]))
+                  return svg(960, 240, "GitHub activity", "".join(o))
+              counts = [x["c"] for x in gh["days"]]
+              best = run = 0
+              for c_ in counts:
+                  run = run + 1 if c_ else 0
+                  best = max(best, run)
+              cur, i = 0, len(counts) - 1
+              if i >= 0 and counts[i] == 0:
+                  i -= 1
+              while i >= 0 and counts[i]:
+                  cur += 1
+                  i -= 1
+              items = [(gh["total"], "Contributions"), (gh["commits"], "Commits"), (gh["prs"], "Pull requests"),
+                       (gh["repos"], "Public repositories"), (cur, "Current streak, days"), (best, "Longest streak, days")]
+              for k, (v, lab) in enumerate(items):
+                  x = 28 + k * 152
+                  o.append(t(x, 80, f"{v:,}", 30, C["txt"], 600))
+                  o.append(t(x, 102, lab, 12, C["sub"]))
+              o.append(f'<line x1="24" y1="124" x2="936" y2="124" stroke="{C["bd"]}"/>')
+              o.append(t(24, 150, "Most used languages", 13, C["txt"], 600))
+              langs = gh.get("langs") or []
+              tot = sum(l[1] for l in langs) or 1
+              o.append('<clipPath id="lb"><rect x="24" y="162" width="912" height="8" rx="4"/></clipPath><g clip-path="url(#lb)">')
+              x = 24.0
+              for name, size, col in langs[:6]:
+                  col = col if re.match(r"^#[0-9A-Fa-f]{6}$", col or "") else "#8b949e"
+                  w = 912 * size / tot
+                  o.append(f'<rect x="{x:.1f}" y="162" width="{w + .5:.1f}" height="8" fill="{col}"/>')
+                  x += w
+              o.append("</g>")
+              lx, ly = 24, 198
+              for name, size, col in langs[:6]:
+                  col = col if re.match(r"^#[0-9A-Fa-f]{6}$", col or "") else "#8b949e"
+                  lab = f"{name} {size / tot * 100:.1f}%"
+                  w = int(len(lab) * 6.6 + 34)
+                  if lx + w > 936:
+                      lx, ly = 24, ly + 24
+                  o.append(f'<circle cx="{lx + 6}" cy="{ly - 4}" r="5" fill="{col}"/>')
+                  o.append(t(lx + 18, ly, lab, 12, C["sub"]))
+                  lx += w
+              return svg(960, 240, "GitHub activity", "".join(o))
+
+          # ---- write everything
+          for mode in ("dark", "light"):
+              C.clear()
+              C.update(T[mode])
+              MODE = mode
+              jobs = [("skills", b_skills()), ("leetcode", b_leetcode()), ("stats", b_stats())]
+              for p in PROJECTS:
+                  jobs.append((f"proj-{p[0]}", b_project(p)))
+              for slug, label, key in (("linkedin", "LinkedIn", "linkedin"), ("leetcode", "LeetCode", "leetcode"),
+                                       ("geeksforgeeks", "GeeksforGeeks", "gfg"), ("gmail", "Email", "email")):
+                  jobs.append((f"btn-{key}", b_button(slug, label)[1]))
+              for name, doc in jobs:
+                  ET.fromstring(doc)
+                  (OUT / f"n-{name}-{mode}.svg").write_text(doc, "utf-8")
+          print("native cards written")
+          PY
+
+      - name: Commit cards
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets
+          if ! git diff --cached --quiet; then
+            git commit -m "Update profile cards [skip ci]"
+            git pull --rebase --autostash origin main
+            git push origin main
+          fi
